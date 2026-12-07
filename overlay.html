@@ -942,48 +942,41 @@ updateCity(lat, lon);
 updateWeather(lat, lon);
 }
 // ==========================================
-// REALTIMEIRL SDK
+// REALTIMEIRL DIREKT-VERBINDUNG (OHNE SDK
 // ==========================================
-function loadSDK() {
-return new Promise((resolve, reject) => {
-const script = document.createElement("script");
-script.src =
-"https://jsdelivr.net";
-script.onload = () => {
-if (window.RealtimeIRL?.forPullKey) {
-resolve();
-} else {
-reject(new Error("RealtimeIRL nicht verfügbar"));
-}
-};
-script.onerror = () =>
-reject(new Error("SDK konnte nicht geladen werden"));
-document.head.appendChild(script);
-});
-}
 async function connectRTIRL() {
-if (!CONFIG.pullKey) {
-setStatus("KEY FEHLT", "offline");
-reportError("Kein RTIRL-Pull-Key angegeben.");
-return;
-}
-try {
-await loadSDK();
-const rtirl = window.RealtimeIRL.forPullKey(
-CONFIG.pullKey
-);
-rtirl.addLocationListener(handleLocation);
-rtirl.addSpeedListener(handleSpeed);
-rtirl.addAltitudeListener(handleAltitude);
-setText("locVal", "Warte auf GPS...");
-setStatus("WARTE AUF GPS");
-} catch (error) {
-setStatus("API FEHLER", "offline");
-reportError(
-"RealtimeIRL-Verbindung fehlgeschlagen.",
-error
-);
-}
+  if (!CONFIG.pullKey) {
+    setStatus("KEY FEHLT", "offline");
+    reportError("Kein RTIRL-Pull-Key angegeben.");
+    return;
+  }
+
+  setText("locVal", "Warte auf GPS...");
+  setStatus("WARTE AUF GPS");
+
+  const poll = async () => {
+    try {
+      const res = await fetch(
+        `https://firebaseio.com{encodeURIComponent(CONFIG.pullKey)}.json`
+      );
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+
+      const data = await res.json();
+
+      if (data) {
+        if (data.speed !== undefined) handleSpeed(data.speed);
+        if (data.altitude !== undefined) handleAltitude(data.altitude);
+        if (data.location) handleLocation(data.location);
+        setText("message", "");
+      }
+    } catch (error) {
+      console.warn("RTIRL Abruf:", error);
+    }
+  };
+
+  poll();
+  setInterval(poll, 2000);
 }
 // ==========================================
 // GPS-VERBINDUNG ÜBERWACHEN
