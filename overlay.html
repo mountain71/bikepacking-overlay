@@ -948,7 +948,7 @@ function loadSDK() {
 return new Promise((resolve, reject) => {
 const script = document.createElement("script");
 script.src =
-"./index.min.js";
+"https://jsdelivr.net";
 script.onload = () => {
 if (window.RealtimeIRL?.forPullKey) {
 resolve();
