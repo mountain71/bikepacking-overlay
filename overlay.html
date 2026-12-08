@@ -82,7 +82,7 @@
         <div class="speed"><span id="speedVal">0,0</span> <small>km/h</small></div>
       </div>
     </div>
-    <div class="status" id="status">● VERBINDE</div>
+    <div class="status" id="status">● WARTE AUF GPS</div>
   </div>
 
   <div class="pills">
@@ -127,7 +127,8 @@
   <button id="resetBtn">Reset</button>
 </div>
 
-<script>
+
+ <script>
 "use strict";
 
 const q = new URLSearchParams(location.search);
@@ -255,147 +256,151 @@ function drawCharts(doneDist) {
 
   const e = $("eleCanvas").getContext("2d");
   e.clearRect(0, 0, 520, 84);
-if (!eleGeo.length) return;
-const path = () => {
-e.beginPath(); e.moveTo(0, 84);
-eleGeo.forEach(p => e.lineTo(p.x, p.y));
-e.lineTo(520, 84); e.closePath();
-};
-e.fillStyle = "rgba(255,255,255,0.18)"; path(); e.fill();
-const px = (doneDist / totalKm) * 520;
-e.save(); e.beginPath(); e.rect(0, 0, px, 84); e.clip();
-e.fillStyle = "rgba(246, 173, 85, 0.75)"; path(); e.fill();
-e.restore();
-e.fillStyle = "#ffffff";
-e.beginPath(); e.arc(px, 24, 4, 0, Math.PI * 2); e.fill();
+  if (!eleGeo.length) return;
+
+  const path = () => {
+    e.beginPath(); e.moveTo(0, 84);
+    eleGeo.forEach(p => e.lineTo(p.x, p.y));
+    e.lineTo(520, 84); e.closePath();
+  };
+  e.fillStyle = "rgba(255,255,255,0.18)"; path(); e.fill();
+
+  const px = (doneDist / totalKm) * 520;
+  e.save(); e.beginPath(); e.rect(0, 0, px, 84); e.clip();
+  e.fillStyle = "rgba(246, 173, 85, 0.75)"; path(); e.fill();
+  e.restore();
+
+  e.fillStyle = "#ffffff";
+  e.beginPath(); e.arc(px, 24, 4, 0, Math.PI * 2); e.fill();
 }
+
 function updateGPXProgress(idx) {
-if (!routeReady || !pts[idx]) return;
-const p = pts[idx];
-const pct = Math.min(100, (p.dist / totalKm) * 100);
-$("progressBar").style.width = pct + "%";
-$("doneKm").textContent = fmt(p.dist);
-$("remKm").textContent = fmt(Math.max(0, totalKm - p.dist));
-const dHm = Math.round(p.cumHm);
-$("doneHm").textContent = dHm;
-$("remHm").textContent = Math.max(0, totalHm - dHm);
-drawCharts(p.dist);
+  if (!routeReady || !pts[idx]) return;
+  const p = pts[idx];
+  const pct = Math.min(100, (p.dist / totalKm) * 100);
+  $("progressBar").style.width = pct + "%";
+  $("doneKm").textContent = fmt(p.dist);
+  $("remKm").textContent = fmt(Math.max(0, totalKm - p.dist));
+  const dHm = Math.round(p.cumHm);
+  $("doneHm").textContent = dHm;
+  $("remHm").textContent = Math.max(0, totalHm - dHm);
+  drawCharts(p.dist);
 }
+
 async function fetchWeather(lat, lon) {
-if (Date.now() - lastWeather < 300000) return;
-lastWeather = Date.now();
-try {
-if (CFG.weatherKey) {
-const r = await fetch(https://openweathermap.org{lat}&lon=${lon}&units=metric&lang=de&appid=${CFG.weatherKey});
-const d = await r.json();
-if (d.name) $("locVal").textContent = d.name;
-if (Number.isFinite(d.main?.temp)) $("tempVal").textContent = Math.round(d.main.temp);
-} else {
-const g = await (await fetch(https://openstreetmap.org{lat}&lon=${lon})).json();
-$("locVal").textContent = g.address?.city || g.address?.town || g.address?.village || "Unterwegs";
-const w = await (await fetch(https://open-meteo.com{lat}&longitude=${lon}&current_weather=true)).json();
-if (w.current_weather) $("tempVal").textContent = Math.round(w.current_weather.temperature);
+  if (Date.now() - lastWeather < 300000) return;
+  lastWeather = Date.now();
+  try {
+    if (CFG.weatherKey) {
+      const r = await fetch(`https://openweathermap.org{lat}&lon=${lon}&units=metric&lang=de&appid=${CFG.weatherKey}`);
+      const d = await r.json();
+      if (d.name) $("locVal").textContent = d.name;
+      if (Number.isFinite(d.main?.temp)) $("tempVal").textContent = Math.round(d.main.temp);
+    } else {
+      const g = await (await fetch(`https://openstreetmap.org{lat}&lon=${lon}`)).json();
+      $("locVal").textContent = g.address?.city || g.address?.town || g.address?.village || "Unterwegs";
+      const w = await (await fetch(`https://open-meteo.com{lat}&longitude=${lon}&current_weather=true`)).json();
+      if (w.current_weather) $("tempVal").textContent = Math.round(w.current_weather.temperature);
+    }
+  } catch (e) {}
 }
-} catch (e) {}
-}
+
 function onLiveData(data) {
-const loc = data.location;
-if (!loc || !Number.isFinite(loc.latitude)) return;
-const now = Date.now();
-lastGPS = now;
-setStatus("GPS LIVE", "live");
-const alt = typeof data.altitude === "number" ? data.altitude : data.altitude?.EGM96;
-if (Number.isFinite(alt)) {
-curEle = alt;
-$("eleVal").textContent = Math.round(alt);
+  const loc = data.location;
+  if (!loc || !Number.isFinite(loc.latitude)) return;
+  const now = Date.now();
+  lastGPS = now;
+  setStatus("GPS LIVE", "live");
+
+  const alt = typeof data.altitude === "number" ? data.altitude : data.altitude?.EGM96;
+  if (Number.isFinite(alt)) {
+    curEle = alt;
+    $("eleVal").textContent = Math.round(alt);
+  }
+
+  let kmh = Number.isFinite(data.speed) ? data.speed * 3.6 : 0;
+
+  if (lastPos) {
+    const dt = (now - lastPos.t) / 1000;
+    const dKm = getDist(lastPos.lat, lastPos.lon, loc.latitude, loc.longitude);
+    if (!Number.isFinite(data.speed) && dt > 0) kmh = (dKm / dt) * 3600;
+
+    if (dt > 0 && dt < 30) {
+      if (kmh >= 2.5 && dKm >= 0.006) {
+        isPaused = false;
+        tourKm += dKm;
+        rideSec += dt;
+        $("tourDist").textContent = fmt(tourKm);
+        $("rideTime").textContent = fmtTime(rideSec);
+        $("avgSpeed").textContent = fmt(tourKm / (rideSec / 3600));
+
+        if (Number.isFinite(curEle) && Number.isFinite(lastEle)) {
+          if (curEle > lastEle + 0.5) {
+            ascentHm += (curEle - lastEle);
+            $("ascentVal").textContent = Math.round(ascentHm);
+          }
+          if (dKm >= 0.015) {
+            const gr = Math.round(((curEle - lastEle) / (dKm * 1000)) * 100);
+            if (gr >= -25 && gr <= 25) $("gradeVal").textContent = gr;
+            lastEle = curEle;
+          }
+        } else if (Number.isFinite(curEle)) lastEle = curEle;
+      } else {
+        if (!isPaused && tourKm > 0) { isPaused = true; pauses++; $("pauseCount").textContent = pauses; }
+        if (tourKm > 0) { pauseSec += dt; $("pauseTime").textContent = fmtTime(pauseSec); }
+      }
+    }
+  } else if (Number.isFinite(curEle)) lastEle = curEle;
+
+  if (kmh < 2.5) kmh = 0;
+  $("speedVal").textContent = fmt(kmh);
+  lastPos = { lat: loc.latitude, lon: loc.longitude, t: now };
+
+  if (routeReady) {
+    let best = 0, minD = Infinity;
+    pts.forEach((p, i) => {
+      const d = getDist(loc.latitude, loc.longitude, p.lat, p.lon);
+      if (d < minD) { minD = d; best = i; }
+    });
+    updateGPXProgress(best);
+  }
+  fetchWeather(loc.latitude, loc.longitude);
 }
-let kmh = Number.isFinite(data.speed) ? data.speed * 3.6 : 0;
-if (lastPos) {
-const dt = (now - lastPos.t) / 1000;
-const dKm = getDist(lastPos.lat, lastPos.lon, loc.latitude, loc.longitude);
-if (!Number.isFinite(data.speed) && dt > 0) kmh = (dKm / dt) * 3600;
-if (dt > 0 && dt < 30) {
-if (kmh >= 2.5 && dKm >= 0.006) {
-isPaused = false;
-tourKm += dKm;
-rideSec += dt;
-$("tourDist").textContent = fmt(tourKm);
-$("rideTime").textContent = fmtTime(rideSec);
-$("avgSpeed").textContent = fmt(tourKm / (rideSec / 3600));
-if (Number.isFinite(curEle) && Number.isFinite(lastEle)) {
-if (curEle > lastEle + 0.5) {
-ascentHm += (curEle - lastEle);
-$("ascentVal").textContent = Math.round(ascentHm);
-}
-if (dKm >= 0.015) {
-const gr = Math.round(((curEle - lastEle) / (dKm * 1000)) * 100);
-if (gr >= -25 && gr <= 25) $("gradeVal").textContent = gr;
-lastEle = curEle;
-}
-} else if (Number.isFinite(curEle)) lastEle = curEle;
-} else {
-if (!isPaused && tourKm > 0) { isPaused = true; pauses++; $("pauseCount").textContent = pauses; }
-if (tourKm > 0) { pauseSec += dt; $("pauseTime").textContent = fmtTime(pauseSec); }
-}
-}
-} else if (Number.isFinite(curEle)) lastEle = curEle;
-if (kmh < 2.5) kmh = 0;
-$("speedVal").textContent = fmt(kmh);
-lastPos = { lat: loc.latitude, lon: loc.longitude, t: now };
-if (routeReady) {
-let best = 0, minD = Infinity;
-pts.forEach((p, i) => {
-const d = getDist(loc.latitude, loc.longitude, p.lat, p.lon);
-if (d < minD) { minD = d; best = i; }
-});
-updateGPXProgress(best);
-}
-fetchWeather(loc.latitude, loc.longitude);
-}
+
 loadGPX();
+
 if (CFG.demo) {
-setStatus("DEMO", "demo");
-$("demoBox").style.display = "block";
-$("locVal").textContent = "Münster / Hiltrup";
-$("tempVal").textContent = "18";
-let timer = null, prog = 0;
-const renderSim = () => {
-const spd = Number($("demoSpd").value);
-$("speedVal").textContent = fmt(timer ? spd : 0);
-$("avgSpeed").textContent = fmt(timer ? spd * 0.88 : 0);
-if (!routeReady) return;
-const idx = Math.min(pts.length - 1, Math.floor((prog / 1000) * pts.length));
-const p = pts[idx];
-$("tourDist").textContent = fmt(p.dist);
-$("rideTime").textContent = fmtTime(spd > 0 ? (p.dist / spd) * 3600 : 0);
-$("ascentVal").textContent = Math.round(p.cumHm);
-if (Number.isFinite(p.ele)) $("eleVal").textContent = Math.round(p.ele);
-updateGPXProgress(idx);
-};
-$("demoProg").oninput = e => { prog = Number(e.target.value); renderSim(); };
-$("demoSpd").oninput = e => { $("demoSpdLbl").textContent = e.target.value; renderSim(); };
-$("playBtn").onclick = () => {
-if (timer) { clearInterval(timer); timer = null; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); }
-else {
-$("playBtn").textContent = "⏸ Pause";
-timer = setInterval(() => { prog = (prog + 3) % 1000; $("demoProg").value = prog; renderSim(); }, 250);
-}
-};
-$("resetBtn").onclick = () => { clearInterval(timer); timer = null; prog = 0; $("demoProg").value = 0; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); };
-} else if (CFG.key) {
-setStatus("WARTE AUF GPS");
-const poll = async () => {
-try {
-const r = await fetch(https://firebaseio.com{encodeURIComponent(CFG.key)}.json);
-if (r.ok) { const d = await r.json(); if (d) onLiveData(d); }
-} catch (e) {}
-};
-poll();
-setInterval(poll, 2000);
-setInterval(() => { if (lastGPS && Date.now() - lastGPS > 20000) { setStatus("OFFLINE", "offline"); $("speedVal").textContent = "0,0"; } }, 5000);
-} else {
-setStatus("KEY FEHLT", "offline");
-}
-</script>
+  setStatus("DEMO", "demo");
+  $("demoBox").style.display = "block";
+  $("locVal").textContent = "Münster / Hiltrup";
+  $("tempVal").textContent = "18";
+  let timer = null, prog = 0;
+
+  const renderSim = () => {
+    const spd = Number($("demoSpd").value);
+    $("speedVal").textContent = fmt(timer ? spd : 0);
+    $("avgSpeed").textContent = fmt(timer ? spd * 0.88 : 0);
+    if (!routeReady) return;
+    const idx = Math.min(pts.length - 1, Math.floor((prog / 1000) * pts.length));
+    const p = pts[idx];
+    $("tourDist").textContent = fmt(p.dist);
+    $("rideTime").textContent = fmtTime(spd > 0 ? (p.dist / spd) * 3600 : 0);
+    $("ascentVal").textContent = Math.round(p.cumHm);
+    if (Number.isFinite(p.ele)) $("eleVal").textContent = Math.round(p.ele);
+    updateGPXProgress(idx);
+  };
+
+  $("demoProg").oninput = e => { prog = Number(e.target.value); renderSim(); };
+  $("demoSpd").oninput = e => { $("demoSpdLbl").textContent = e.target.value; renderSim(); };
+  $("playBtn").onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); }
+    else {
+      $("playBtn").textContent = "⏸ Pause";
+      timer = setInterval(() => { prog = (prog + 3) % 1000; $("demoProg").value = prog; renderSim(); }, 250);
+    }
+  };
+  $("resetBtn").onclick = () => { clearInterval(timer); timer = null; prog = 0; $("demoProg").value = 0; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); };
+
+  </script>
 </body>
 </html>
