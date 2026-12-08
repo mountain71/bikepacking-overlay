@@ -128,7 +128,7 @@
 </div>
 
 
- <script>
+<script>
 "use strict";
 
 const q = new URLSearchParams(location.search);
@@ -170,11 +170,16 @@ function getDist(lat1, lon1, lat2, lon2) {
 async function loadGPX() {
   try {
     const res = await fetch(CFG.gpx);
-    if (!res.ok) throw new Error();
+    if (!res.ok) {
+      $("locVal").textContent = `GPX nicht gefunden (${CFG.gpx})`;
+      return;
+    }
     const xml = new DOMParser().parseFromString(await res.text(), "application/xml");
-    const nodes = xml.getElementsByTagNameNS("*", "trkpt");
-    let dist = 0, hm = 0, prev = null;
+    let nodes = xml.getElementsByTagNameNS("*", "trkpt");
+    if (!nodes.length) nodes = xml.getElementsByTagNameNS("*", "rtept");
+    if (!nodes.length) nodes = xml.getElementsByTagNameNS("*", "wpt");
 
+    let dist = 0, hm = 0, prev = null;
     for (const n of nodes) {
       const lat = parseFloat(n.getAttribute("lat"));
       const lon = parseFloat(n.getAttribute("lon"));
@@ -192,7 +197,10 @@ async function loadGPX() {
       pts.push(p);
       prev = p;
     }
-    if (pts.length < 2) return;
+    if (pts.length < 2) {
+      $("locVal").textContent = "GPX enthält keine Punkte";
+      return;
+    }
     totalKm = dist; totalHm = Math.round(hm); routeReady = true;
 
     $("totalKm").textContent = fmt(totalKm);
@@ -202,7 +210,9 @@ async function loadGPX() {
 
     prepCharts();
     drawCharts(0);
-  } catch (e) {}
+  } catch (e) {
+    $("locVal").textContent = "GPX Ladefehler";
+  }
 }
 
 function prepCharts() {
@@ -395,11 +405,6 @@ if (CFG.demo) {
   $("playBtn").onclick = () => {
     if (timer) { clearInterval(timer); timer = null; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); }
     else {
-      $("playBtn").textContent = "⏸ Pause";
-      timer = setInterval(() => { prog = (prog + 3) % 1000; $("demoProg").value = prog; renderSim(); }, 250);
-    }
-  };
-  $("resetBtn").onclick = () => { clearInterval(timer); timer = null; prog = 0; $("demoProg").value = 0; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); };
 
   </script>
 </body>
