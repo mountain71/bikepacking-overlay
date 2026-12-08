@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Bikepacking Overlay</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 10px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #ffffff; background: transparent !important;
+  }
+  .card {
+    width: 440px; padding: 16px 18px; border-radius: 22px;
+    background: rgba(24, 20, 28, 0.62);
+    border: 1.5px solid rgba(246, 173, 85, 0.45);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .title-area { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, #f6ad55, #ed64a6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .tour-title { font-size: 12px; font-weight: 700; color: #f6ad55; letter-spacing: 1px; text-transform: uppercase; }
+  .speed { font-size: 38px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .speed small { font-size: 17px; font-weight: 600; color: #cbd5e0; }
+  .status { font-size: 10px; font-weight: 700; color: #f6ad55; letter-spacing: 0.5px; }
+  .status.live { color: #68d391; }
+  .status.demo { color: #63b3ed; }
+  .status.offline { color: #fc8181; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 11px; }
+  .pill {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 5px 10px; border-radius: 11px;
+    font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .pill small { font-size: 10px; font-weight: 600; color: #cbd5e0; margin-left: 2px; }
+
+  .loc-row { font-size: 13px; color: #f7fafc; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .route-box { display: flex; gap: 14px; align-items: center; }
+  #mapCanvas { width: 92px; height: 92px; flex-shrink: 0; }
+  .prog-col { flex: 1; min-width: 0; }
+
+  .bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.2); border-radius: 4px; overflow: hidden; margin-bottom: 7px; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f6ad55, #ed64a6); transition: width 0.4s; }
+  .gpx-stats { font-size: 12.5px; font-weight: 700; line-height: 1.4; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .gpx-stats span.muted { color: #cbd5e0; font-weight: 600; }
+
+  #eleCanvas { display: block; width: 100%; height: 42px; }
+  .ele-footer {
+    display: flex; justify-content: space-between;
+    font-size: 10px; font-weight: 700; color: #cbd5e0; margin-top: 4px;
+  }
+  .ele-footer strong { color: #ffffff; }
+
+  .demo-box {
+    display: none; width: 440px; margin-top: 12px; padding: 14px;
+    background: #1e1b24; border-radius: 14px; font-size: 13px;
+  }
+  .demo-box input { width: 100%; margin: 6px 0 10px; accent-color: #f6ad55; }
+  .demo-box button {
+    background: #3b3347; color: white; border: 0; border-radius: 8px;
+    padding: 8px 14px; cursor: pointer; font-weight: 600; margin-right: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="top-row">
+    <div class="title-area">
+      <div class="badge">🚴</div>
+      <div>
+        <div class="tour-title" id="tourTitle">RIDEOUT</div>
+        <div class="speed"><span id="speedVal">0,0</span> <small>km/h</small></div>
+      </div>
+    </div>
+    <div class="status" id="status">● VERBINDE</div>
+  </div>
+
+  <div class="pills">
+    <div class="pill">🗺️ <span id="tourDist">0,0</span> km <small>TOUR</small></div>
+    <div class="pill">⏱️ <span id="rideTime">0:00</span> h <small>FAHRZEIT</small></div>
+    <div class="pill">ø <span id="avgSpeed">0,0</span> km/h <small>SCHNITT</small></div>
+    <div class="pill">⏸️ <span id="pauseCount">0</span>× · <span id="pauseTime">0:00</span> h <small>PAUSEN</small></div>
+    <div class="pill">▲ +<span id="ascentVal">0</span> hm</div>
+    <div class="pill">⛰️ <span id="eleVal">—</span> m <small>SEEHÖHE</small></div>
+    <div class="pill">↗️ <span id="gradeVal">0</span> %</div>
+  </div>
+
+  <div class="loc-row">
+    <span>🌡️ <span id="tempVal">—</span> °C</span>
+    <span>·</span>
+    <span>📍 <span id="locVal">Warte auf GPS...</span></span>
+  </div>
+
+  <div class="route-box">
+    <canvas id="mapCanvas" width="184" height="184"></canvas>
+    <div class="prog-col">
+      <div class="bar-bg"><div class="bar-fill" id="progressBar"></div></div>
+      <div class="gpx-stats">
+        <div><span id="doneKm">0,0</span> km <span class="muted">gefahren · noch</span> <span id="remKm">—</span> km</div>
+        <div>▲ <span id="doneHm">0</span> hm <span class="muted">geschafft · noch</span> ▲ <span id="remHm">—</span> hm</div>
+      </div>
+      <canvas id="eleCanvas" width="520" height="84"></canvas>
+      <div class="ele-footer">
+        <span>START</span>
+        <span>GESAMT <strong id="totalKm">—</strong> km · <strong>▲ <span id="totalHm">—</span> hm</strong></span>
+        <span>ZIEL</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="demo-box" id="demoBox">
+  <strong>GPS-Simulationsmodus</strong>
+  <div>Fortschritt: <input type="range" id="demoProg" min="0" max="1000" value="0"></div>
+  <div>Tempo: <span id="demoSpdLbl">22</span> km/h <input type="range" id="demoSpd" min="0" max="55" value="22"></div>
+  <button id="playBtn">▶ Fahrt starten</button>
+  <button id="resetBtn">Reset</button>
+</div>
+
+<script>
+"use strict";
+
+const q = new URLSearchParams(location.search);
+const h = new URLSearchParams(location.hash.slice(1));
+
+const CFG = {
+  key: h.get("key") || "",
+  weatherKey: h.get("weatherKey") || "",
+  gpx: q.get("gpx") || "./Hiltrup_Hiltrup_West.gpx",
+  title: q.get("title") || "RIDEOUT",
+  demo: q.get("demo") === "1"
+};
+
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 1) => Number.isFinite(n) ? n.toFixed(d).replace(".", ",") : "—";
+const fmtTime = sec => {
+  const s = Math.max(0, Math.floor(sec || 0));
+  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
+};
+
+$("tourTitle").textContent = CFG.title;
+
+let pts = [], totalKm = 0, totalHm = 0, routeReady = false;
+let lastPos = null, lastEle = NaN, curEle = NaN, lastGPS = 0, lastWeather = 0;
+let tourKm = 0, rideSec = 0, pauseSec = 0, pauses = 0, isPaused = true, ascentHm = 0;
+let mapGeo = [], eleGeo = [];
+
+function setStatus(txt, cls = "") {
+  $("status").textContent = "● " + txt;
+  $("status").className = "status " + cls;
+}
+
+function getDist(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
+
+async function loadGPX() {
+  try {
+    const res = await fetch(CFG.gpx);
+    if (!res.ok) throw new Error();
+    const xml = new DOMParser().parseFromString(await res.text(), "application/xml");
+    const nodes = xml.getElementsByTagNameNS("*", "trkpt");
+    let dist = 0, hm = 0, prev = null;
+
+    for (const n of nodes) {
+      const lat = parseFloat(n.getAttribute("lat"));
+      const lon = parseFloat(n.getAttribute("lon"));
+      const eNode = n.getElementsByTagNameNS("*", "ele")[0];
+      const ele = eNode ? parseFloat(eNode.textContent) : NaN;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+
+      if (prev) {
+        dist += getDist(prev.lat, prev.lon, lat, lon);
+        if (Number.isFinite(ele) && Number.isFinite(prev.ele) && ele > prev.ele) {
+          hm += (ele - prev.ele);
+        }
+      }
+      const p = { lat, lon, ele, dist, cumHm: hm };
+      pts.push(p);
+      prev = p;
+    }
+    if (pts.length < 2) return;
+    totalKm = dist; totalHm = Math.round(hm); routeReady = true;
+
+    $("totalKm").textContent = fmt(totalKm);
+    $("totalHm").textContent = totalHm;
+    $("remKm").textContent = fmt(totalKm);
+    $("remHm").textContent = totalHm;
+
+    prepCharts();
+    drawCharts(0);
+  } catch (e) {}
+}
+
+function prepCharts() {
+  const lats = pts.map(p => p.lat), lons = pts.map(p => p.lon);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+  const corr = Math.max(0.1, Math.cos(((minLat + maxLat) / 2) * Math.PI / 180));
+  const w = (maxLon - minLon) * corr, h = maxLat - minLat;
+  const scale = 154 / Math.max(w, h, 0.0001);
+  const ox = (184 - w * scale) / 2, oy = (184 - h * scale) / 2;
+
+  mapGeo = pts.map(p => ({
+    x: ox + (p.lon - minLon) * corr * scale,
+    y: 184 - oy - (p.lat - minLat) * scale,
+    dist: p.dist
+  }));
+
+  const eles = pts.map(p => p.ele).filter(Number.isFinite);
+  if (!eles.length) return;
+  const minE = Math.min(...eles), maxE = Math.max(...eles), rng = Math.max(10, maxE - minE);
+  eleGeo = pts.filter(p => Number.isFinite(p.ele)).map(p => ({
+    x: (p.dist / totalKm) * 520,
+    y: 76 - ((p.ele - minE) / rng) * 62
+  }));
+}
+
+function drawCharts(doneDist) {
+  if (!routeReady) return;
+  const m = $("mapCanvas").getContext("2d");
+  m.clearRect(0, 0, 184, 184);
+  m.lineCap = "round"; m.lineJoin = "round"; m.lineWidth = 6;
+
+  m.strokeStyle = "rgba(255,255,255,0.22)";
+  m.beginPath();
+  mapGeo.forEach((p, i) => i === 0 ? m.moveTo(p.x, p.y) : m.lineTo(p.x, p.y));
+  m.stroke();
+
+  m.strokeStyle = "#f6ad55";
+  m.beginPath();
+  let marker = mapGeo[0];
+  for (let i = 0; i < mapGeo.length; i++) {
+    const p = mapGeo[i];
+    if (p.dist > doneDist) break;
+    i === 0 ? m.moveTo(p.x, p.y) : m.lineTo(p.x, p.y);
+    marker = p;
+  }
+  m.stroke();
+
+  m.fillStyle = "#f6ad55"; m.strokeStyle = "#ffffff"; m.lineWidth = 2.5;
+  m.beginPath(); m.arc(marker.x, marker.y, 6, 0, Math.PI * 2); m.fill(); m.stroke();
+
+  const e = $("eleCanvas").getContext("2d");
+  e.clearRect(0, 0, 520, 84);
+if (!eleGeo.length) return;
+const path = () => {
+e.beginPath(); e.moveTo(0, 84);
+eleGeo.forEach(p => e.lineTo(p.x, p.y));
+e.lineTo(520, 84); e.closePath();
+};
+e.fillStyle = "rgba(255,255,255,0.18)"; path(); e.fill();
+const px = (doneDist / totalKm) * 520;
+e.save(); e.beginPath(); e.rect(0, 0, px, 84); e.clip();
+e.fillStyle = "rgba(246, 173, 85, 0.75)"; path(); e.fill();
+e.restore();
+e.fillStyle = "#ffffff";
+e.beginPath(); e.arc(px, 24, 4, 0, Math.PI * 2); e.fill();
+}
+function updateGPXProgress(idx) {
+if (!routeReady || !pts[idx]) return;
+const p = pts[idx];
+const pct = Math.min(100, (p.dist / totalKm) * 100);
+$("progressBar").style.width = pct + "%";
+$("doneKm").textContent = fmt(p.dist);
+$("remKm").textContent = fmt(Math.max(0, totalKm - p.dist));
+const dHm = Math.round(p.cumHm);
+$("doneHm").textContent = dHm;
+$("remHm").textContent = Math.max(0, totalHm - dHm);
+drawCharts(p.dist);
+}
+async function fetchWeather(lat, lon) {
+if (Date.now() - lastWeather < 300000) return;
+lastWeather = Date.now();
+try {
+if (CFG.weatherKey) {
+const r = await fetch(https://openweathermap.org{lat}&lon=${lon}&units=metric&lang=de&appid=${CFG.weatherKey});
+const d = await r.json();
+if (d.name) $("locVal").textContent = d.name;
+if (Number.isFinite(d.main?.temp)) $("tempVal").textContent = Math.round(d.main.temp);
+} else {
+const g = await (await fetch(https://openstreetmap.org{lat}&lon=${lon})).json();
+$("locVal").textContent = g.address?.city || g.address?.town || g.address?.village || "Unterwegs";
+const w = await (await fetch(https://open-meteo.com{lat}&longitude=${lon}&current_weather=true)).json();
+if (w.current_weather) $("tempVal").textContent = Math.round(w.current_weather.temperature);
+}
+} catch (e) {}
+}
+function onLiveData(data) {
+const loc = data.location;
+if (!loc || !Number.isFinite(loc.latitude)) return;
+const now = Date.now();
+lastGPS = now;
+setStatus("GPS LIVE", "live");
+const alt = typeof data.altitude === "number" ? data.altitude : data.altitude?.EGM96;
+if (Number.isFinite(alt)) {
+curEle = alt;
+$("eleVal").textContent = Math.round(alt);
+}
+let kmh = Number.isFinite(data.speed) ? data.speed * 3.6 : 0;
+if (lastPos) {
+const dt = (now - lastPos.t) / 1000;
+const dKm = getDist(lastPos.lat, lastPos.lon, loc.latitude, loc.longitude);
+if (!Number.isFinite(data.speed) && dt > 0) kmh = (dKm / dt) * 3600;
+if (dt > 0 && dt < 30) {
+if (kmh >= 2.5 && dKm >= 0.006) {
+isPaused = false;
+tourKm += dKm;
+rideSec += dt;
+$("tourDist").textContent = fmt(tourKm);
+$("rideTime").textContent = fmtTime(rideSec);
+$("avgSpeed").textContent = fmt(tourKm / (rideSec / 3600));
+if (Number.isFinite(curEle) && Number.isFinite(lastEle)) {
+if (curEle > lastEle + 0.5) {
+ascentHm += (curEle - lastEle);
+$("ascentVal").textContent = Math.round(ascentHm);
+}
+if (dKm >= 0.015) {
+const gr = Math.round(((curEle - lastEle) / (dKm * 1000)) * 100);
+if (gr >= -25 && gr <= 25) $("gradeVal").textContent = gr;
+lastEle = curEle;
+}
+} else if (Number.isFinite(curEle)) lastEle = curEle;
+} else {
+if (!isPaused && tourKm > 0) { isPaused = true; pauses++; $("pauseCount").textContent = pauses; }
+if (tourKm > 0) { pauseSec += dt; $("pauseTime").textContent = fmtTime(pauseSec); }
+}
+}
+} else if (Number.isFinite(curEle)) lastEle = curEle;
+if (kmh < 2.5) kmh = 0;
+$("speedVal").textContent = fmt(kmh);
+lastPos = { lat: loc.latitude, lon: loc.longitude, t: now };
+if (routeReady) {
+let best = 0, minD = Infinity;
+pts.forEach((p, i) => {
+const d = getDist(loc.latitude, loc.longitude, p.lat, p.lon);
+if (d < minD) { minD = d; best = i; }
+});
+updateGPXProgress(best);
+}
+fetchWeather(loc.latitude, loc.longitude);
+}
+loadGPX();
+if (CFG.demo) {
+setStatus("DEMO", "demo");
+$("demoBox").style.display = "block";
+$("locVal").textContent = "Münster / Hiltrup";
+$("tempVal").textContent = "18";
+let timer = null, prog = 0;
+const renderSim = () => {
+const spd = Number($("demoSpd").value);
+$("speedVal").textContent = fmt(timer ? spd : 0);
+$("avgSpeed").textContent = fmt(timer ? spd * 0.88 : 0);
+if (!routeReady) return;
+const idx = Math.min(pts.length - 1, Math.floor((prog / 1000) * pts.length));
+const p = pts[idx];
+$("tourDist").textContent = fmt(p.dist);
+$("rideTime").textContent = fmtTime(spd > 0 ? (p.dist / spd) * 3600 : 0);
+$("ascentVal").textContent = Math.round(p.cumHm);
+if (Number.isFinite(p.ele)) $("eleVal").textContent = Math.round(p.ele);
+updateGPXProgress(idx);
+};
+$("demoProg").oninput = e => { prog = Number(e.target.value); renderSim(); };
+$("demoSpd").oninput = e => { $("demoSpdLbl").textContent = e.target.value; renderSim(); };
+$("playBtn").onclick = () => {
+if (timer) { clearInterval(timer); timer = null; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); }
+else {
+$("playBtn").textContent = "⏸ Pause";
+timer = setInterval(() => { prog = (prog + 3) % 1000; $("demoProg").value = prog; renderSim(); }, 250);
+}
+};
+$("resetBtn").onclick = () => { clearInterval(timer); timer = null; prog = 0; $("demoProg").value = 0; $("playBtn").textContent = "▶ Fahrt starten"; renderSim(); };
+} else if (CFG.key) {
+setStatus("WARTE AUF GPS");
+const poll = async () => {
+try {
+const r = await fetch(https://firebaseio.com{encodeURIComponent(CFG.key)}.json);
+if (r.ok) { const d = await r.json(); if (d) onLiveData(d); }
+} catch (e) {}
+};
+poll();
+setInterval(poll, 2000);
+setInterval(() => { if (lastGPS && Date.now() - lastGPS > 20000) { setStatus("OFFLINE", "offline"); $("speedVal").textContent = "0,0"; } }, 5000);
+} else {
+setStatus("KEY FEHLT", "offline");
+}
+</script>
+</body>
+</html>
