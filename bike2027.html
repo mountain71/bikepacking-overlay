@@ -413,7 +413,7 @@
 </head>
 <body>
   <div class="wrapper">
-    <!-- Main Telemetry Card with ALL metrics + exact reference colors & gray transparency -->
+    <!-- Main Telemetry Card -->
     <div class="overlay-card" id="overlayCard" title="Doppelklick zum Ein-/Ausblenden der Steuerung">
       <!-- Top Row -->
       <div class="top-row">
@@ -548,6 +548,10 @@
       </div>
 
       <div class="ctrl-row">
+        <input type="text" id="inputTitle" class="ctrl-input wide" placeholder="Eigener Titel oben (z. B. Sonntagstour)" />
+      </div>
+
+      <div class="ctrl-row">
         <input type="text" id="inputGpxUrl" class="ctrl-input wide" placeholder="Dateiname auf GitHub (z. B. tour2.gpx)" />
         <button id="btnLoadUrl">🌐 GPX laden</button>
       </div>
@@ -569,8 +573,8 @@
       </div>
 
       <div class="hint-text">
-        <strong>Stream-Standard (IRL Pro):</strong> Rauchgraue Transparenz &amp; Schriftfarben der Vorlage mit allen Live-Werten, Steuerleiste ausgeblendet &amp; echtes Live-GPS aktiv.<br/>
-        • Tour wechseln: <code>?gpx=tour2.gpx</code><br/>
+        <strong>Eigener Titel &amp; GPX per URL (IRL Pro):</strong><br/>
+        • Titel festlegen: <code>?title=Mein+Titel&amp;gpx=tour2.gpx</code> (überschreibt den GPX-Namen)<br/>
         • Steuerleiste einblenden: <code>?setup=1</code> (oder Doppelklick auf die Karte)
       </div>
     </div>
@@ -657,6 +661,7 @@
     let liveRideStartTime = null;
     let lastLiveSpeedKmh = null;
     let lastLiveAltM = null;
+    let customTitle = null;
 
     // Auto Weather & Reverse Geocoding State
     let autoGeoEnabled = true;
@@ -802,11 +807,14 @@
         return false;
       }
 
-      const nameNode = doc.querySelector('trk > name, rte > name, metadata > name');
-      if (nameNode && nameNode.textContent.trim()) {
-        document.getElementById('valTourTitle').textContent = nameNode.textContent.trim().slice(0, 28);
-      } else {
-        document.getElementById('valTourTitle').textContent = 'BIKERUNDE';
+      // Only use GPX name if no custom title has been set via URL or input field
+      if (!customTitle) {
+        const nameNode = doc.querySelector('trk > name, rte > name, metadata > name');
+        if (nameNode && nameNode.textContent.trim()) {
+          document.getElementById('valTourTitle').textContent = nameNode.textContent.trim().slice(0, 32);
+        } else {
+          document.getElementById('valTourTitle').textContent = 'BIKERUNDE';
+        }
       }
 
       const raw = ptNodes.map(pt => {
@@ -1193,6 +1201,17 @@
       document.getElementById('controlsPanel').classList.toggle('visible');
     });
 
+    document.getElementById('inputTitle').addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      if (val) {
+        customTitle = val;
+        document.getElementById('valTourTitle').textContent = val;
+      } else {
+        customTitle = null;
+        document.getElementById('valTourTitle').textContent = 'BIKERUNDE';
+      }
+    });
+
     document.getElementById('gpxInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1273,6 +1292,14 @@
 
       if (params.get('setup') === '1' || params.get('controls') === '1') {
         document.getElementById('controlsPanel').classList.add('visible');
+      }
+
+      // Custom title parameter (?title=... or ?titel=...)
+      const titleParam = params.get('title') || params.get('titel');
+      if (titleParam && titleParam.trim()) {
+        customTitle = titleParam.trim();
+        document.getElementById('valTourTitle').textContent = customTitle;
+        document.getElementById('inputTitle').value = customTitle;
       }
 
       const gpxParam = params.get('gpx') || params.get('track') || params.get('route') || params.get('file');
