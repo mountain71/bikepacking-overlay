@@ -347,19 +347,39 @@
       border: 1px solid rgba(255, 255, 255, 0.18);
       color: #fff;
       border-radius: 7px;
-      padding: 4px 8px;
+      padding: 5px 8px;
       font-size: 12.5px;
       width: 125px;
+    }
+
+    .ctrl-input.wide {
+      flex: 1;
+      min-width: 180px;
     }
 
     .ctrl-input.short {
       width: 54px;
     }
 
+    .status-badge {
+      font-size: 11.5px;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .status-badge.error {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
     .hint-text {
       font-size: 11.5px;
-      color: rgba(255, 255, 255, 0.65);
-      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.68);
+      line-height: 1.45;
     }
 
     code {
@@ -384,7 +404,7 @@
               </svg>
             </div>
             <div class="speed-block">
-              <div class="rideout-label">RIDEOUT</div>
+              <div class="rideout-label" id="valTourTitle">RIDEOUT</div>
               <div class="speed-value-row">
                 <span class="speed-number" id="valSpeed">18,2</span>
                 <span class="speed-unit">km/h</span>
@@ -488,13 +508,22 @@
     <div class="controls-panel" id="controlsPanel">
       <div class="ctrl-row">
         <label class="file-btn">
-          📂 Komoot GPX laden
+          📂 Lokale GPX
           <input type="file" id="gpxInput" accept=".gpx,application/gpx+xml" />
         </label>
         <button class="primary" id="btnPlay">▶ Start</button>
         <button id="btnSpeed">1x Tempo</button>
         <button id="btnBg">Vorschau-BG</button>
         <button id="btnHideHud" title="Steuerung ausblenden für Stream">👁️ HUD-Modus</button>
+      </div>
+
+      <div class="ctrl-row">
+        <input type="text" id="inputGpxUrl" class="ctrl-input wide" placeholder="Dateiname auf GitHub (z. B. tour2.gpx)" />
+        <button id="btnLoadUrl">🌐 GPX per URL laden</button>
+      </div>
+
+      <div class="ctrl-row" id="gpxStatusRow" style="display:none;">
+        <span class="status-badge" id="gpxStatusText">Bereit</span>
       </div>
 
       <div class="ctrl-row">
@@ -510,7 +539,9 @@
       </div>
 
       <div class="hint-text">
-        <strong>URL-Parameter für IRL Pro:</strong> <code>?hud=1</code> blendet diese Steuerleiste aus. Mit <code>?hud=1&gps=1</code> startet zudem das echte Smartphone-GPS inklusive automatischem Wetter- & Orts-Update direkt beim Laden.
+        <strong>GPX per URL wechseln (GitHub Pages / IRL Pro):</strong><br/>
+        Hänge <code>?gpx=deine-tour.gpx&hud=1&gps=1</code> an deine URL an (z. B. <code>https://user.github.io/repo/?gpx=tour2.gpx&hud=1&gps=1</code>).<br/>
+        Wenn du deine GPX-Datei auf GitHub austauschst, wird beim Laden automatisch der Cache umgangen, sodass immer die neueste Version geladen wird.
       </div>
     </div>
   </div>
@@ -536,6 +567,55 @@
                 Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
                 Math.sin(dLon / 2) ** 2;
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function setGpxStatus(msg, isError = false) {
+      const row = document.getElementById('gpxStatusRow');
+      const badge = document.getElementById('gpxStatusText');
+      row.style.display = 'flex';
+      badge.textContent = msg;
+      badge.classList.toggle('error', isError);
+    }
+
+    // Convert standard GitHub blob URLs to raw.githubusercontent.com URLs automatically
+    function normalizeGpxUrl(inputUrl) {
+      let url = inputUrl.trim();
+      if (!url) return '';
+
+      // Convert https://github.com/user/repo/blob/branch/file.gpx -> https://raw.githubusercontent.com/user/repo/branch/file.gpx
+      const ghBlobMatch = url.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/(.+)$/i);
+      if (ghBlobMatch) {
+        url = `https://raw.githubusercontent.com/${ghBlobMatch[1]}/${ghBlobMatch[2]}/${ghBlobMatch[3]}`;
+      }
+
+      // Append cache-buster so GitHub / browser cache never serves an outdated GPX file
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}_cb=${Date.now()}`;
+    }
+
+    // Load GPX file from URL (relative path on GitHub Pages or full URL)
+    async function loadGpxFromUrl(rawInputUrl) {
+      const fetchUrl = normalizeGpxUrl(rawInputUrl);
+      if (!fetchUrl) return false;
+
+      setGpxStatus(`Lade GPX: ${rawInputUrl} …`, false);
+      try {
+        const response = await fetch(fetchUrl, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} (${response.statusText})`);
+        }
+        const xmlText = await response.text();
+        const success = parseGPX(xmlText, rawInputUrl);
+        if (success) {
+          setGpxStatus(`Aktiv: ${rawInputUrl}`, false);
+          document.getElementById('inputGpxUrl').value = rawInputUrl;
+        }
+        return success;
+      } catch (err) {
+        console.error('Fehler beim Laden der GPX-URL:', err);
+        setGpxStatus(`Fehler beim Laden (${rawInputUrl}): ${err.message}`, true);
+        return false;
+      }
     }
 
     // State
@@ -567,7 +647,6 @@
       return '🌡️';
     }
 
-    // Automatic Weather (Open-Meteo) & Location Name (BigDataCloud / Nominatim)
     async function fetchGeoAndWeather(lat, lon, force = false) {
       if (!autoGeoEnabled && !force) return;
       if (isFetchingGeo) return;
@@ -576,7 +655,6 @@
       if (!force && lastGeoLat !== null && lastGeoLon !== null) {
         const movedKm = haversine(lastGeoLat, lastGeoLon, lat, lon);
         const elapsedMs = now - lastGeoFetchTime;
-        // Update at most every 45 seconds or when moved > 0.6 km
         if (movedKm < 0.6 && elapsedMs < 45000) return;
       }
 
@@ -585,7 +663,6 @@
       lastGeoLon = lon;
       lastGeoFetchTime = now;
 
-      // 1. Fetch Temperature & Weather via Open-Meteo (free, no API key required)
       try {
         const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&current=temperature_2m,weather_code`;
         const wRes = await fetch(weatherUrl);
@@ -603,7 +680,6 @@
         console.warn('Wetter-Abfrage fehlgeschlagen:', e);
       }
 
-      // 2. Fetch City / District via Reverse Geocoding (BigDataCloud free client API + Nominatim fallback)
       try {
         const geoUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&localityLanguage=de`;
         const gRes = await fetch(geoUrl);
@@ -629,7 +705,7 @@
       }
     }
 
-    // Generate realistic default demo route (Münster / Hiltrup)
+    // Fallback Demo Route
     function createDemoRoute() {
       const pts = [];
       const steps = 260;
@@ -672,7 +748,7 @@
 
       loadProcessedPoints(pts);
       currentIndex = Math.floor(pts.length * 0.35);
-      updateUI();
+      updateUI(true);
     }
 
     function loadProcessedPoints(pts) {
@@ -688,17 +764,28 @@
       updateUI(true);
     }
 
-    // Parse GPX XML (Komoot / Garmin / Strava compatible)
-    function parseGPX(xmlText) {
+    // Parse GPX XML (supports <trkpt> and <rtept> for Komoot route exports)
+    function parseGPX(xmlText, sourceName = '') {
       const parser = new DOMParser();
       const doc = parser.parseFromString(xmlText, 'application/xml');
-      const trkpts = Array.from(doc.querySelectorAll('trkpt'));
-      if (trkpts.length < 2) {
-        alert('Keine gültigen Trackpunkte in der GPX-Datei gefunden.');
-        return;
+      let ptNodes = Array.from(doc.querySelectorAll('trkpt'));
+      if (ptNodes.length < 2) {
+        ptNodes = Array.from(doc.querySelectorAll('rtept'));
+      }
+      if (ptNodes.length < 2) {
+        setGpxStatus(`Keine gültigen Track- oder Routenpunkte in ${sourceName || 'der GPX-Datei'} gefunden.`, true);
+        return false;
       }
 
-      const raw = trkpts.map(pt => {
+      // Optional GPX track name
+      const nameNode = doc.querySelector('trk > name, rte > name, metadata > name');
+      if (nameNode && nameNode.textContent.trim()) {
+        document.getElementById('valTourTitle').textContent = nameNode.textContent.trim().slice(0, 28);
+      } else {
+        document.getElementById('valTourTitle').textContent = 'RIDEOUT';
+      }
+
+      const raw = ptNodes.map(pt => {
         const lat = parseFloat(pt.getAttribute('lat'));
         const lon = parseFloat(pt.getAttribute('lon'));
         const eleNode = pt.querySelector('ele');
@@ -760,9 +847,10 @@
       }
 
       loadProcessedPoints(processed);
+      return true;
     }
 
-    // Draw Track Map (Left Canvas)
+    // Draw Track Map
     function drawTrack() {
       const canvas = document.getElementById('trackCanvas');
       const ctx = canvas.getContext('2d');
@@ -792,7 +880,6 @@
         y: h - (offsetY + (p.lat - minLat) * scale)
       });
 
-      // Full route
       ctx.beginPath();
       trackPoints.forEach((p, idx) => {
         const { x, y } = toXY(p);
@@ -805,7 +892,6 @@
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Completed route
       ctx.beginPath();
       for (let i = 0; i <= currentIndex; i++) {
         const { x, y } = toXY(trackPoints[i]);
@@ -818,12 +904,10 @@
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Start marker
       const startPt = toXY(trackPoints[0]);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(startPt.x - 5, startPt.y - 5, 10, 10);
 
-      // Current position dot
       const curPt = toXY(trackPoints[currentIndex]);
       ctx.beginPath();
       ctx.arc(curPt.x, curPt.y, 10, 0, Math.PI * 2);
@@ -835,7 +919,7 @@
       ctx.fill();
     }
 
-    // Draw Elevation Profile (Bottom Right Canvas)
+    // Draw Elevation Profile
     function drawElevation() {
       const canvas = document.getElementById('elevCanvas');
       const ctx = canvas.getContext('2d');
@@ -973,7 +1057,6 @@
 
       document.getElementById('scrubber').value = currentIndex;
 
-      // Trigger automatic weather & location lookup from current GPX point when not in Live-GPS mode
       if (liveGpsWatchId === null) {
         fetchGeoAndWeather(cur.lat, cur.lon, forceGeo);
       }
@@ -1003,7 +1086,7 @@
       requestAnimationFrame(tick);
     }
 
-    // Start Real-Time Smartphone GPS Mode
+    // Real-Time Smartphone GPS Mode
     function startLiveGps() {
       if (!('geolocation' in navigator)) {
         alert('GPS wird von diesem Browser nicht unterstützt.');
@@ -1019,10 +1102,8 @@
         (pos) => {
           const { latitude, longitude, speed, altitude } = pos.coords;
 
-          // Fetch real-time weather & town/district for exact live GPS position
           fetchGeoAndWeather(latitude, longitude, false);
 
-          // Match closest point on GPX route
           let bestIdx = 0;
           let bestDist = Infinity;
           for (let i = 0; i < trackPoints.length; i++) {
@@ -1064,8 +1145,17 @@
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => parseGPX(ev.target.result);
+      reader.onload = (ev) => {
+        if (parseGPX(ev.target.result, file.name)) {
+          setGpxStatus(`Lokal geladen: ${file.name}`, false);
+        }
+      };
       reader.readAsText(file);
+    });
+
+    document.getElementById('btnLoadUrl').addEventListener('click', () => {
+      const val = document.getElementById('inputGpxUrl').value;
+      if (val) loadGpxFromUrl(val);
     });
 
     document.getElementById('btnPlay').addEventListener('click', () => {
@@ -1124,30 +1214,50 @@
       document.getElementById('valTemp').textContent = `${e.target.value || 0} °C`;
     });
 
-    // Check URL parameters (?hud=1, ?gps=1, ?loc=..., ?temp=...)
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('hud') === '1') {
-      document.getElementById('controlsPanel').classList.add('hidden');
-    }
-    if (params.get('loc')) {
-      autoGeoEnabled = false;
-      const loc = params.get('loc');
-      document.getElementById('valLocation').textContent = loc;
-      document.getElementById('inputLocation').value = loc;
-    }
-    if (params.get('temp')) {
-      autoGeoEnabled = false;
-      const temp = params.get('temp');
-      document.getElementById('valTemp').textContent = `${temp} °C`;
-      document.getElementById('inputTemp').value = temp;
+    // Initialization & URL Parameters (?gpx=..., ?hud=1, ?gps=1, ?play=1, ?loc=..., ?temp=...)
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+
+      if (params.get('hud') === '1') {
+        document.getElementById('controlsPanel').classList.add('hidden');
+      }
+
+      // Support ?gpx=tour2.gpx (or ?track=... / ?route=... / ?file=...)
+      const gpxParam = params.get('gpx') || params.get('track') || params.get('route') || params.get('file');
+      let loadedExternal = false;
+      if (gpxParam) {
+        loadedExternal = await loadGpxFromUrl(gpxParam);
+      }
+
+      if (!loadedExternal) {
+        createDemoRoute();
+      }
+
+      if (params.get('loc')) {
+        autoGeoEnabled = false;
+        const loc = params.get('loc');
+        document.getElementById('valLocation').textContent = loc;
+        document.getElementById('inputLocation').value = loc;
+      }
+
+      if (params.get('temp')) {
+        autoGeoEnabled = false;
+        const temp = params.get('temp');
+        document.getElementById('valTemp').textContent = `${temp} °C`;
+        document.getElementById('inputTemp').value = temp;
+      }
+
+      if (params.get('gps') === '1') {
+        startLiveGps();
+      } else if (params.get('play') === '1') {
+        isPlaying = true;
+        document.getElementById('btnPlay').textContent = '⏸ Pause';
+      }
+
+      requestAnimationFrame(tick);
     }
 
-    // Initialize
-    createDemoRoute();
-    if (params.get('gps') === '1') {
-      startLiveGps();
-    }
-    requestAnimationFrame(tick);
+    init();
   </script>
 </body>
 </html>
