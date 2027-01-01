@@ -22,7 +22,7 @@
     }
 
     body.preview-bg {
-      background: radial-gradient(circle at top left, #2c3540 0%, #15191f 100%) !important;
+      background: radial-gradient(circle at top left, #4a3f35 0%, #1c1917 100%) !important;
     }
 
     .wrapper {
@@ -33,60 +33,29 @@
       gap: 14px;
     }
 
-    /* Gradient-Border Dashboard Card */
-    .overlay-border {
+    /* Smoky translucent gray card matching reference image */
+    .overlay-card {
       position: relative;
-      width: 540px;
+      width: 500px;
       max-width: 100%;
-      border-radius: 22px;
-      padding: 2px;
-      background: linear-gradient(135deg, #ff7a00 0%, #ff3d77 45%, #8a3ffc 78%, #22c55e 100%);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.20);
+      background: rgba(34, 34, 36, 0.56) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 16px 20px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
       cursor: pointer;
       user-select: none;
     }
 
-    .overlay-card {
-      background: rgba(20, 20, 25, 0.20);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(14px);
-      border-radius: 20px;
-      padding: 18px 20px 16px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    /* Top Row: Icon + Speed */
+    /* Top Row: Tour Title (amber) + Speed + GPS LIVE (green) */
     .top-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 14px;
-    }
-
-    .speed-group {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .app-badge {
-      width: 54px;
-      height: 54px;
-      border-radius: 14px;
-      background: linear-gradient(145deg, #ff9a3c 0%, #ff5722 50%, #e91e63 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(255, 87, 34, 0.4);
-    }
-
-    .app-badge svg {
-      width: 32px;
-      height: 32px;
-      fill: #ffffff;
+      gap: 12px;
     }
 
     .speed-block {
@@ -94,13 +63,13 @@
       flex-direction: column;
     }
 
-    .rideout-label {
-      font-size: 12px;
+    .tour-label {
+      font-size: 11.5px;
       font-weight: 800;
-      letter-spacing: 1.4px;
-      color: rgba(255, 255, 255, 0.72);
+      letter-spacing: 0.9px;
+      color: #f59e0b;
       text-transform: uppercase;
-      margin-bottom: 1px;
+      margin-bottom: 3px;
     }
 
     .speed-value-row {
@@ -111,96 +80,105 @@
     }
 
     .speed-number {
-      font-size: 44px;
+      font-size: 40px;
       font-weight: 800;
-      letter-spacing: -1px;
+      letter-spacing: -0.8px;
+      color: #ffffff;
       font-variant-numeric: tabular-nums;
     }
 
     .speed-unit {
-      font-size: 18px;
-      font-weight: 700;
-      color: rgba(255, 255, 255, 0.88);
+      font-size: 17px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.85);
     }
 
-    /* Pill Rows */
+    .gps-status-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #34d399;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding-top: 2px;
+    }
+
+    .gps-status-pill.offline {
+      color: #f87171;
+    }
+
+    /* All Data Pills in matching reference colors */
     .pills-section {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .pill-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.01);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.08) !important;
       border-radius: 999px;
-      padding: 6px 10px;
-      font-size: 14px;
+      padding: 4px 11px;
+      font-size: 13px;
       font-weight: 700;
+      color: #ffffff;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
     .pill .muted {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      color: rgba(255, 255, 255, 0.68);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      color: rgba(255, 255, 255, 0.56);
       text-transform: uppercase;
     }
 
-    .icon-orange { color: #ff8c24; }
-    .icon-cyan { color: #38bdf8; }
-    .icon-green { color: #4ade80; }
-    .icon-pink { color: #fb7185; }
-
-    /* Location & Temp Strip */
+    /* Location & Temperature Strip */
     .meta-strip {
       display: flex;
       align-items: center;
-      gap: 14px;
-      font-size: 14px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.9);
-      padding: 2px 2px;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+      padding: 1px 0;
     }
 
     .meta-item {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .meta-dot {
-      opacity: 0.45;
+      color: rgba(255, 255, 255, 0.45);
     }
 
-    /* Bottom Section: Map Left + Progress & Elevation Right */
+    /* Bottom Section: Borderless Route Map Left + Progress & Elevation Right */
     .bottom-grid {
       display: grid;
-      grid-template-columns: 118px 1fr;
-      gap: 16px;
-      align-items: stretch;
+      grid-template-columns: 108px 1fr;
+      gap: 14px;
+      align-items: center;
       margin-top: 2px;
     }
 
     .track-box {
-      width: 118px;
-      height: 118px;
-      background: rgba(0, 0, 0, 0.25);
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 8px;
+      width: 108px;
+      height: 108px;
+      background: transparent !important;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -216,14 +194,29 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
     }
 
-    /* Gradient Progress Bar */
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: rgba(255, 255, 255, 0.56);
+      text-transform: uppercase;
+    }
+
+    .progress-header span:last-child {
+      color: rgba(255, 255, 255, 0.85);
+      font-variant-numeric: tabular-nums;
+    }
+
     .progress-bar-bg {
       width: 100%;
-      height: 8px;
-      background: rgba(255, 255, 255, 0.15);
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -232,28 +225,34 @@
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #ff7a00 0%, #ff2e93 100%);
+      background: #f59e0b;
       transition: width 0.15s linear;
     }
 
-    .progress-stats {
+    .progress-main-stat {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
-      font-size: 13.5px;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
       font-weight: 700;
+      color: #ffffff;
       font-variant-numeric: tabular-nums;
+      margin-top: 1px;
     }
 
-    .progress-stats .sub {
-      font-weight: 500;
-      color: rgba(255, 255, 255, 0.72);
+    .progress-main-stat .elev-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.78);
     }
 
     .elev-wrap {
       width: 100%;
       height: 44px;
       margin-top: 2px;
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     #elevCanvas {
@@ -262,29 +261,49 @@
       display: block;
     }
 
-    .elev-footer {
+    /* Footer */
+    .card-footer {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
+      margin-top: 2px;
+      font-size: 11.5px;
       color: rgba(255, 255, 255, 0.65);
-      text-transform: uppercase;
     }
 
-    .elev-footer strong {
-      color: #ffffff;
-      font-weight: 800;
+    .footer-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .route-status {
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .route-status.on-route {
+      color: #34d399;
+    }
+
+    .weather-credit {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .footer-right {
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.75);
+      font-variant-numeric: tabular-nums;
     }
 
     /* Controls Panel - hidden by default unless ?setup=1 is passed */
     .controls-panel {
-      width: 540px;
+      width: 500px;
       max-width: 100%;
-      background: rgba(20, 22, 28, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
+      background: rgba(28, 28, 32, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
       padding: 12px 14px;
       display: none;
       flex-direction: column;
@@ -307,7 +326,7 @@
     button, .file-btn {
       background: rgba(255, 255, 255, 0.12);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 8px;
       padding: 6px 11px;
       font-size: 12.5px;
@@ -324,14 +343,14 @@
     }
 
     button.primary {
-      background: linear-gradient(135deg, #ff7a00, #ff2e93);
-      border: none;
+      background: rgba(245, 158, 11, 0.35);
+      border-color: rgba(245, 158, 11, 0.65);
     }
 
     button.active-toggle {
-      background: rgba(34, 197, 94, 0.25);
-      border-color: #22c55e;
-      color: #86efac;
+      background: rgba(52, 211, 153, 0.22);
+      border-color: #34d399;
+      color: #6ee7b7;
     }
 
     input[type="file"] {
@@ -341,7 +360,7 @@
     input[type="range"] {
       flex: 1;
       min-width: 120px;
-      accent-color: #ff6a2b;
+      accent-color: #f59e0b;
     }
 
     .ctrl-input {
@@ -365,9 +384,9 @@
 
     .status-badge {
       font-size: 11.5px;
-      color: #86efac;
-      background: rgba(34, 197, 94, 0.15);
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      color: #6ee7b7;
+      background: rgba(52, 211, 153, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.3);
       padding: 3px 8px;
       border-radius: 6px;
     }
@@ -380,7 +399,7 @@
 
     .hint-text {
       font-size: 11.5px;
-      color: rgba(255, 255, 255, 0.68);
+      color: rgba(255, 255, 255, 0.72);
       line-height: 1.45;
     }
 
@@ -394,114 +413,123 @@
 </head>
 <body>
   <div class="wrapper">
-    <!-- Main Telemetry Card (Double-tap/double-click toggles setup controls) -->
-    <div class="overlay-border" id="overlayCard" title="Doppelklick zum Ein-/Ausblenden der Steuerung">
-      <div class="overlay-card">
-        <!-- Top Row -->
-        <div class="top-row">
-          <div class="speed-group">
-            <div class="app-badge" title="Rideout">
-              <svg viewBox="0 0 24 24">
-                <path d="M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm5.8-10l2.4-2.4.8.8c1.3 1.3 3 2.1 5.1 2.1V9c-1.5 0-2.7-.6-3.6-1.5l-1.9-1.9c-.5-.4-1-.6-1.6-.6s-1.1.2-1.4.6L7.8 8.4c-.4.4-.6.9-.6 1.4 0 .6.2 1.1.6 1.4L11 14v5h2v-6.2l-2.2-2.3zM19 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z"/>
-              </svg>
-            </div>
-            <div class="speed-block">
-              <div class="rideout-label" id="valTourTitle">RIDEOUT</div>
-              <div class="speed-value-row">
-                <span class="speed-number" id="valSpeed">0,0</span>
-                <span class="speed-unit">km/h</span>
-              </div>
-            </div>
+    <!-- Main Telemetry Card with ALL metrics + exact reference colors & gray transparency -->
+    <div class="overlay-card" id="overlayCard" title="Doppelklick zum Ein-/Ausblenden der Steuerung">
+      <!-- Top Row -->
+      <div class="top-row">
+        <div class="speed-block">
+          <div class="tour-label" id="valTourTitle">BIKERUNDE</div>
+          <div class="speed-value-row">
+            <span class="speed-number" id="valSpeed">0,0</span>
+            <span class="speed-unit">km/h</span>
           </div>
         </div>
 
-        <!-- Data Pills -->
-        <div class="pills-section">
-          <div class="pill-row">
-            <div class="pill">
-              <span class="icon-cyan">🗺️</span>
-              <span id="valTotalDist">0,0 km</span>
-              <span class="muted">TOUR</span>
-            </div>
-            <div class="pill">
-              <span class="icon-orange">⏱️</span>
-              <span id="valDuration">0:00 h</span>
-              <span class="muted">FAHRZEIT</span>
-            </div>
-          </div>
+        <div class="gps-status-pill" id="gpsStatusPill">• GPS LIVE</div>
+      </div>
 
-          <div class="pill-row">
-            <div class="pill">
-              <span>ø <strong id="valAvgSpeed">0,0 km/h</strong></span>
-              <span class="muted">SCHNITT</span>
-            </div>
-            <div class="pill">
-              <span class="icon-green">▲</span>
-              <span>+<span id="valClimbRate">0</span> m/h</span>
-              <span class="muted">STEIGRATE</span>
-            </div>
+      <!-- Complete Metrics Pills (3 rows with all requested data) -->
+      <div class="pills-section">
+        <!-- Row 1: Gefahrene Strecke, Tour-Gesamtstrecke, Fahrzeit -->
+        <div class="pill-row">
+          <div class="pill">
+            <span>📏</span>
+            <span id="valDistDonePill">0,0 km</span>
+            <span class="muted">GEFAHREN</span>
           </div>
-
-          <div class="pill-row">
-            <div class="pill">
-              <span>▲ +<strong id="valElevGain">0 hm</strong></span>
-            </div>
-            <div class="pill">
-              <span>⛰️ <strong id="valAltitude">0 m</strong></span>
-              <span class="muted">SEEHÖHE</span>
-            </div>
-            <div class="pill">
-              <span id="valGradientIcon">→</span>
-              <span id="valGradient">0 %</span>
-            </div>
+          <div class="pill">
+            <span>🗺️</span>
+            <span id="valTotalDistPill">0,0 km</span>
+            <span class="muted">TOUR</span>
+          </div>
+          <div class="pill">
+            <span>⏱️</span>
+            <span id="valDuration">0:00 h</span>
+            <span class="muted">ZEIT</span>
           </div>
         </div>
 
-        <!-- Temperature & Location -->
-        <div class="meta-strip">
-          <div class="meta-item">
-            <span id="valWeatherIcon">🌡️</span>
-            <span id="valTemp">-- °C</span>
+        <!-- Row 2: Durchschnittsgeschwindigkeit, Steigrate (m/h), Steigung (%) -->
+        <div class="pill-row">
+          <div class="pill">
+            <span>ø <span id="valAvgSpeed">0,0 km/h</span></span>
+            <span class="muted">SCHNITT</span>
           </div>
-          <span class="meta-dot">•</span>
-          <div class="meta-item">
-            <span class="icon-pink">📍</span>
-            <span id="valLocation">Ortsname wird ermittelt…</span>
+          <div class="pill">
+            <span>↗ +<span id="valClimbRate">0</span> m/h</span>
+            <span class="muted">STEIGRATE</span>
+          </div>
+          <div class="pill">
+            <span id="valGradientIcon">→</span>
+            <span id="valGradient">0 %</span>
           </div>
         </div>
 
-        <!-- Bottom Route Map & Elevation Profile -->
-        <div class="bottom-grid">
-          <div class="track-box">
-            <canvas id="trackCanvas" width="220" height="220"></canvas>
+        <!-- Row 3: Gefahrene Höhenmeter, Gesamt-Höhenmeter, Aktuelle Seehöhe -->
+        <div class="pill-row">
+          <div class="pill">
+            <span>▲ +<span id="valElevGain">0 hm</span></span>
+            <span class="muted">GEFAHREN</span>
+          </div>
+          <div class="pill">
+            <span>🏔️ <span id="valTotalElevPill">0 hm</span></span>
+            <span class="muted">GESAMT</span>
+          </div>
+          <div class="pill">
+            <span>⛰️ <span id="valAltitude">0 m</span></span>
+            <span class="muted">HÖHE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location & Temperature -->
+      <div class="meta-strip">
+        <div class="meta-item">
+          <span>📍</span>
+          <span id="valLocation">Ortsname wird ermittelt…</span>
+        </div>
+        <span class="meta-dot">•</span>
+        <div class="meta-item">
+          <span id="valWeatherIcon">🌡️</span>
+          <span id="valTemp">-- °C</span>
+        </div>
+      </div>
+
+      <!-- Bottom Route Map & Tour Progress / Elevation -->
+      <div class="bottom-grid">
+        <div class="track-box">
+          <canvas id="trackCanvas" width="216" height="216"></canvas>
+        </div>
+
+        <div class="progress-col">
+          <div class="progress-header">
+            <span>TOURFORTSCHRITT</span>
+            <span id="valProgressPct">0 %</span>
           </div>
 
-          <div class="progress-col">
-            <div class="progress-bar-bg">
-              <div class="progress-bar-fill" id="progressBar"></div>
-            </div>
-
-            <div class="progress-stats">
-              <div>
-                <span id="valDistDone">0,0 km</span> gefahren
-                <span class="sub">· noch <span id="valDistLeft">0,0 km</span></span>
-              </div>
-              <div>
-                ▲ <span id="valElevDone">0 hm</span> geschafft
-                <span class="sub">· noch ▲ <span id="valElevLeft">0 hm</span></span>
-              </div>
-            </div>
-
-            <div class="elev-wrap">
-              <canvas id="elevCanvas" width="480" height="90"></canvas>
-            </div>
-
-            <div class="elev-footer">
-              <span>START</span>
-              <span>GESAMT <strong id="valFooterDist">0,0 km</strong> · ▲ <strong id="valFooterElev">0 hm</strong></span>
-              <span>ZIEL</span>
-            </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressBar"></div>
           </div>
+
+          <div class="progress-main-stat">
+            <span><span id="valDistDone">0,0</span> / <span id="valTotalDist">0,0 km</span></span>
+            <span class="elev-sub">▲ <span id="valElevDone">0</span> / <span id="valTotalElev">0 hm</span></span>
+          </div>
+
+          <div class="elev-wrap">
+            <canvas id="elevCanvas" width="480" height="88"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="card-footer">
+        <div class="footer-left">
+          <div class="route-status" id="valRouteStatus">Auf der Route</div>
+          <div class="weather-credit">Wetter: Open-Meteo</div>
+        </div>
+        <div class="footer-right">
+          <span id="valDistLeft">0,0 km</span> übrig · ▲ <span id="valElevLeft">0 hm</span>
         </div>
       </div>
     </div>
@@ -541,9 +569,9 @@
       </div>
 
       <div class="hint-text">
-        <strong>Stream-Standard (IRL Pro):</strong> Steuerleiste ist automatisch ausgeblendet &amp; echtes Live-GPS startet von selbst.<br/>
+        <strong>Stream-Standard (IRL Pro):</strong> Rauchgraue Transparenz &amp; Schriftfarben der Vorlage mit allen Live-Werten, Steuerleiste ausgeblendet &amp; echtes Live-GPS aktiv.<br/>
         • Tour wechseln: <code>?gpx=tour2.gpx</code><br/>
-        • Steuerleiste zum Testen einblenden: <code>?setup=1</code> (oder Doppelklick auf die Karte)
+        • Steuerleiste einblenden: <code>?setup=1</code> (oder Doppelklick auf die Karte)
       </div>
     </div>
   </div>
@@ -579,7 +607,6 @@
       badge.classList.toggle('error', isError);
     }
 
-    // Convert standard GitHub blob URLs to raw.githubusercontent.com URLs automatically
     function normalizeGpxUrl(inputUrl) {
       let url = inputUrl.trim();
       if (!url) return '';
@@ -593,7 +620,6 @@
       return `${url}${sep}_cb=${Date.now()}`;
     }
 
-    // Load GPX file from URL
     async function loadGpxFromUrl(rawInputUrl) {
       const fetchUrl = normalizeGpxUrl(rawInputUrl);
       if (!fetchUrl) return false;
@@ -708,7 +734,6 @@
       }
     }
 
-    // Fallback Demo Route
     function createDemoRoute() {
       const pts = [];
       const steps = 260;
@@ -765,7 +790,6 @@
       updateUI(true);
     }
 
-    // Parse GPX XML (supports <trkpt> and <rtept> for Komoot route exports)
     function parseGPX(xmlText, sourceName = '') {
       const parser = new DOMParser();
       const doc = parser.parseFromString(xmlText, 'application/xml');
@@ -782,7 +806,7 @@
       if (nameNode && nameNode.textContent.trim()) {
         document.getElementById('valTourTitle').textContent = nameNode.textContent.trim().slice(0, 28);
       } else {
-        document.getElementById('valTourTitle').textContent = 'RIDEOUT';
+        document.getElementById('valTourTitle').textContent = 'BIKERUNDE';
       }
 
       const raw = ptNodes.map(pt => {
@@ -850,7 +874,6 @@
       return true;
     }
 
-    // Draw Track Map
     function drawTrack() {
       const canvas = document.getElementById('trackCanvas');
       const ctx = canvas.getContext('2d');
@@ -868,7 +891,7 @@
         if (p.lon > maxLon) maxLon = p.lon;
       }
 
-      const pad = 22;
+      const pad = 16;
       const latSpan = Math.max(maxLat - minLat, 0.0005);
       const lonSpan = Math.max(maxLon - minLon, 0.0005);
       const scale = Math.min((w - pad * 2) / lonSpan, (h - pad * 2) / latSpan);
@@ -886,40 +909,40 @@
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = 'rgba(255, 138, 36, 0.32)';
-      ctx.lineWidth = 6;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = 4;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      ctx.beginPath();
-      for (let i = 0; i <= currentIndex; i++) {
-        const { x, y } = toXY(trackPoints[i]);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      if (currentIndex > 0) {
+        ctx.beginPath();
+        for (let i = 0; i <= currentIndex; i++) {
+          const { x, y } = toXY(trackPoints[i]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
       }
-      ctx.strokeStyle = '#ff8c24';
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-
-      const startPt = toXY(trackPoints[0]);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(startPt.x - 5, startPt.y - 5, 10, 10);
 
       const curPt = toXY(trackPoints[currentIndex]);
       ctx.beginPath();
-      ctx.arc(curPt.x, curPt.y, 10, 0, Math.PI * 2);
+      ctx.arc(curPt.x, curPt.y, 8, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(curPt.x, curPt.y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff6a00';
+      ctx.arc(curPt.x, curPt.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b';
       ctx.fill();
     }
 
-    // Draw Elevation Profile
     function drawElevation() {
       const canvas = document.getElementById('elevCanvas');
       const ctx = canvas.getContext('2d');
@@ -936,8 +959,8 @@
       }
 
       const span = Math.max(maxEle - minEle, 10);
-      const topPad = 12;
-      const bottomPad = 4;
+      const topPad = 8;
+      const bottomPad = 0;
       const usableH = h - topPad - bottomPad;
 
       const getPoint = (idx) => {
@@ -960,53 +983,38 @@
       ctx.closePath();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.fill();
-
-      ctx.beginPath();
-      for (let i = 0; i < trackPoints.length; i++) {
-        const { x, y } = getPoint(i);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
       ctx.restore();
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, curX, h);
-      ctx.clip();
+      if (currentIndex > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, curX, h);
+        ctx.clip();
 
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      for (let i = 0; i <= currentIndex; i++) {
-        const { x, y } = getPoint(i);
-        ctx.lineTo(x, y);
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let i = 0; i <= currentIndex; i++) {
+          const { x, y } = getPoint(i);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(curX, h);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.36)';
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i <= currentIndex; i++) {
+          const { x, y } = getPoint(i);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
       }
-      ctx.lineTo(curX, h);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(217, 119, 46, 0.62)';
-      ctx.fill();
-
-      ctx.beginPath();
-      for (let i = 0; i <= currentIndex; i++) {
-        const { x, y } = getPoint(i);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = '#ff9838';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-
-      const curPt = getPoint(currentIndex);
-      ctx.beginPath();
-      ctx.arc(curPt.x, curPt.y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
     }
 
-    // Update all DOM fields
     function updateUI(forceGeo = false) {
       if (!trackPoints.length) return;
       const cur = trackPoints[currentIndex];
@@ -1026,7 +1034,6 @@
       let climbRate = Math.round(eleDeltaM / timeDeltaH);
       climbRate = Math.max(-1500, Math.min(2500, climbRate));
 
-      // Elapsed time: real elapsed stream time in Live-GPS mode, or GPX time in simulation
       let elapsedSec = cur.timeSec;
       if (liveGpsWatchId !== null && liveRideStartTime !== null) {
         elapsedSec = (Date.now() - liveRideStartTime) / 1000;
@@ -1038,31 +1045,39 @@
 
       const distLeft = Math.max(0, totalDistance - cur.cumDist);
       const elevLeft = Math.max(0, totalAscent - cur.cumAsc);
-      const pct = totalDistance > 0 ? (cur.cumDist / totalDistance) * 100 : 0;
+      const pct = totalDistance > 0 ? Math.round((cur.cumDist / totalDistance) * 100) : 0;
 
+      // Speed
       document.getElementById('valSpeed').textContent = fmt(displaySpeed, 1);
-      document.getElementById('valTotalDist').textContent = `${fmt(totalDistance, 1)} km`;
-      document.getElementById('valDuration').textContent = formatDuration(elapsedSec);
-      document.getElementById('valAvgSpeed').textContent = `${fmt(avgSpeed, 1)} km/h`;
 
+      // Row 1 Pills
+      document.getElementById('valDistDonePill').textContent = `${fmt(cur.cumDist, 1)} km`;
+      document.getElementById('valTotalDistPill').textContent = `${fmt(totalDistance, 1)} km`;
+      document.getElementById('valDuration').textContent = formatDuration(elapsedSec);
+
+      // Row 2 Pills
+      document.getElementById('valAvgSpeed').textContent = `${fmt(avgSpeed, 1)} km/h`;
       const signClimb = climbRate >= 0 ? '+' : '';
       document.getElementById('valClimbRate').textContent = `${signClimb}${climbRate}`;
-
-      document.getElementById('valElevGain').textContent = `${Math.round(cur.cumAsc)} hm`;
-      document.getElementById('valAltitude').textContent = `${Math.round(displayAlt)} m`;
-
       const gradIcon = gradientPct > 0 ? '↗' : (gradientPct < 0 ? '↘' : '→');
       document.getElementById('valGradientIcon').textContent = gradIcon;
       document.getElementById('valGradient').textContent = `${gradientPct} %`;
 
-      document.getElementById('progressBar').style.width = `${pct.toFixed(1)}%`;
-      document.getElementById('valDistDone').textContent = `${fmt(cur.cumDist, 1)} km`;
-      document.getElementById('valDistLeft').textContent = `${fmt(distLeft, 1)} km`;
-      document.getElementById('valElevDone').textContent = `${Math.round(cur.cumAsc)} hm`;
-      document.getElementById('valElevLeft').textContent = `${Math.round(elevLeft)} hm`;
+      // Row 3 Pills
+      document.getElementById('valElevGain').textContent = `${Math.round(cur.cumAsc)} hm`;
+      document.getElementById('valTotalElevPill').textContent = `${Math.round(totalAscent)} hm`;
+      document.getElementById('valAltitude').textContent = `${Math.round(displayAlt)} m`;
 
-      document.getElementById('valFooterDist').textContent = `${fmt(totalDistance, 1)} km`;
-      document.getElementById('valFooterElev').textContent = `${Math.round(totalAscent)} hm`;
+      // Progress & Footer
+      document.getElementById('valProgressPct').textContent = `${pct} %`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('valDistDone').textContent = fmt(cur.cumDist, 1);
+      document.getElementById('valTotalDist').textContent = `${fmt(totalDistance, 1)} km`;
+      document.getElementById('valElevDone').textContent = Math.round(cur.cumAsc);
+      document.getElementById('valTotalElev').textContent = `${Math.round(totalAscent)} hm`;
+
+      document.getElementById('valDistLeft').textContent = `${fmt(distLeft, 1)} km`;
+      document.getElementById('valElevLeft').textContent = `${Math.round(elevLeft)} hm`;
 
       document.getElementById('scrubber').value = currentIndex;
 
@@ -1074,7 +1089,6 @@
       drawElevation();
     }
 
-    // Playback animation loop (for Demo / Simulation mode)
     function tick(timestamp) {
       if (isPlaying && trackPoints.length > 1) {
         if (!lastTimestamp) lastTimestamp = timestamp;
@@ -1095,10 +1109,12 @@
       requestAnimationFrame(tick);
     }
 
-    // Real-Time Smartphone GPS Mode (starts automatically without needing any button press!)
     function startLiveGps() {
+      const statusPill = document.getElementById('gpsStatusPill');
+      const routeStatus = document.getElementById('valRouteStatus');
       if (!('geolocation' in navigator)) {
-        setGpxStatus('GPS wird von diesem Browser nicht unterstützt.', true);
+        statusPill.textContent = '• GPS FEHLT';
+        statusPill.classList.add('offline');
         return;
       }
       if (liveGpsWatchId !== null) return;
@@ -1108,11 +1124,15 @@
       document.getElementById('btnPlay').textContent = '▶ Demo-Play';
       btn.textContent = '🟢 Live-GPS: AN';
       btn.classList.add('active-toggle');
+      statusPill.textContent = '• GPS SUCHT…';
+      statusPill.classList.remove('offline');
       liveRideStartTime = Date.now();
 
       liveGpsWatchId = navigator.geolocation.watchPosition(
         (pos) => {
           const { latitude, longitude, speed, altitude } = pos.coords;
+          statusPill.textContent = '• GPS LIVE';
+          statusPill.classList.remove('offline');
 
           fetchGeoAndWeather(latitude, longitude, false);
 
@@ -1123,7 +1143,6 @@
             lastLiveAltM = altitude;
           }
 
-          // Match closest point on GPX route
           let bestIdx = 0;
           let bestDist = Infinity;
           for (let i = 0; i < trackPoints.length; i++) {
@@ -1134,11 +1153,21 @@
             }
           }
           currentIndex = bestIdx;
+
+          if (bestDist > 0.15) {
+            routeStatus.textContent = 'Abseits der Route';
+            routeStatus.classList.remove('on-route');
+          } else {
+            routeStatus.textContent = 'Auf der Route';
+            routeStatus.classList.add('on-route');
+          }
+
           updateUI();
         },
         (err) => {
           console.warn('GPS-Fehler:', err.message);
-          setGpxStatus(`GPS-Hinweis: ${err.message}`, true);
+          statusPill.textContent = '• GPS OFFLINE';
+          statusPill.classList.add('offline');
         },
         { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
       );
@@ -1154,14 +1183,16 @@
       const btn = document.getElementById('btnLiveGps');
       btn.textContent = '📡 Live-GPS: AUS';
       btn.classList.remove('active-toggle');
+      const statusPill = document.getElementById('gpsStatusPill');
+      statusPill.textContent = '• DEMO-MODUS';
+      statusPill.classList.remove('offline');
+      document.getElementById('valRouteStatus').textContent = 'Auf der Route';
     }
 
-    // Double-click / double-tap on the overlay card toggles the setup controls
     document.getElementById('overlayCard').addEventListener('dblclick', () => {
       document.getElementById('controlsPanel').classList.toggle('visible');
     });
 
-    // Event Listeners
     document.getElementById('gpxInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1237,16 +1268,13 @@
       document.getElementById('valTemp').textContent = `${e.target.value || 0} °C`;
     });
 
-    // Initialization: Clean HUD & Auto Live-GPS by default!
     async function init() {
       const params = new URLSearchParams(window.location.search);
 
-      // Show controls ONLY if ?setup=1 (or ?controls=1) is explicitly in the URL
       if (params.get('setup') === '1' || params.get('controls') === '1') {
         document.getElementById('controlsPanel').classList.add('visible');
       }
 
-      // Load GPX file from URL parameter ?gpx=...
       const gpxParam = params.get('gpx') || params.get('track') || params.get('route') || params.get('file');
       let loadedExternal = false;
       if (gpxParam) {
@@ -1271,7 +1299,6 @@
         document.getElementById('inputTemp').value = temp;
       }
 
-      // Start Live-GPS automatically unless ?gps=0 or ?play=1 is set
       if (params.get('play') === '1') {
         isPlaying = true;
         document.getElementById('btnPlay').textContent = '⏸ Pause';
