@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rideout Telemetry Overlay (RealtimeIRL + Komoot GPX)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      background: transparent !important;
+    }
+
+    .overlay-card {
+      width: 470px;
+      max-width: calc(100vw - 36px);
+      background: rgba(34, 34, 36, 0.56);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 16px 18px 14px 18px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      transition: background 0.2s ease;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 10px;
+    }
+
+    .tour-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #f59e0b;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 295px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .status-pill.live {
+      color: #34d399;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .status-pill.waiting {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .status-pill.error {
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .hero-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .speed-block {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .speed-value {
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+      color: #ffffff;
+    }
+
+    .speed-unit {
+      font-size: 15px;
+      font-weight: 700;
+      color: #d1d5db;
+    }
+
+    .weather-loc-block {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .temp-row {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .loc-row {
+      font-size: 12px;
+      font-weight: 600;
+      color: #d1d5db;
+      max-width: 185px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .metric-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: #d1d5db;
+    }
+
+    .bottom-visuals {
+      display: grid;
+      grid-template-columns: 122px 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .map-container {
+      position: relative;
+      height: 92px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    #routeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .elevation-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 92px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #d1d5db;
+      margin-bottom: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .elev-canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    #elevCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .footer-row {
+      margin-top: 9px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #d1d5db;
+    }
+
+    .route-status.on {
+      color: #34d399;
+    }
+
+    .route-status.off {
+      color: #fbbf24;
+    }
+
+    .bike-badge {
+      color: #e5e7eb;
+      font-weight: 700;
+      font-size: 10.5px;
+      opacity: 0.9;
+    }
+
+    /* Setup Panel (nur sichtbar bei ?setup=1 oder Doppelklick) */
+    .setup-panel {
+      display: none;
+      margin-top: 12px;
+      width: 470px;
+      max-width: calc(100vw - 36px);
+      background: rgba(20, 22, 26, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 12px;
+      color: #f3f4f6;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .setup-panel.visible {
+      display: block;
+    }
+
+    .setup-panel h3 {
+      font-size: 13px;
+      color: #f59e0b;
+      margin-bottom: 10px;
+    }
+
+    .setup-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 9px;
+    }
+
+    .setup-row label {
+      font-size: 11px;
+      color: #9ca3af;
+      font-weight: 600;
+    }
+
+    .setup-row input, .setup-row select {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 7px;
+      padding: 6px 8px;
+      color: #fff;
+      font-size: 12px;
+    }
+
+    .setup-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .btn {
+      background: #f59e0b;
+      color: #111827;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .generated-url {
+      margin-top: 8px;
+      padding: 7px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 10.5px;
+      word-break: break-all;
+      color: #34d399;
+      user-select: all;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="overlay-card" id="overlayCard" title="Doppelklick für Setup-Menü">
+      <!-- Kopfzeile -->
+      <div class="top-bar">
+        <div class="tour-title" id="uiTitle">RIDEOUT TOUR</div>
+        <div class="status-pill waiting" id="uiStatusPill">
+          <span class="status-dot"></span>
+          <span id="uiStatusText">RTIRL VERBINDET</span>
+        </div>
+      </div>
+
+      <!-- Geschwindigkeit & Wetter/Ort -->
+      <div class="hero-row">
+        <div class="speed-block">
+          <span class="speed-value" id="uiSpeed">0.0</span>
+          <span class="speed-unit">km/h</span>
+        </div>
+        <div class="weather-loc-block">
+          <div class="temp-row" id="uiTemp">--°C</div>
+          <div class="loc-row" id="uiLocation">Standort wird ermittelt...</div>
+        </div>
+      </div>
+
+      <!-- 9 Telemetrie-Kacheln -->
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">GEFAHREN</div>
+          <div class="metric-val"><span id="uiDistDone">0.00</span> <span class="metric-sub">km</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">GESAMTSTRECKE</div>
+          <div class="metric-val"><span id="uiDistTotal">--</span> <span class="metric-sub">km</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">SCHNITT</div>
+          <div class="metric-val"><span id="uiAvgSpeed">0.0</span> <span class="metric-sub">km/h</span></div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">HÖHENMETER</div>
+          <div class="metric-val"><span id="uiAscentDone">0</span> <span class="metric-sub">m</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">GESAMT HM</div>
+          <div class="metric-val"><span id="uiAscentTotal">--</span> <span class="metric-sub">m</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">SEEHÖHE</div>
+          <div class="metric-val"><span id="uiAltitude">--</span> <span class="metric-sub">m</span></div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">STEIGRATE</div>
+          <div class="metric-val"><span id="uiClimbRate">0</span> <span class="metric-sub">m/h</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">STEIGUNG</div>
+          <div class="metric-val"><span id="uiGrade">0.0</span> <span class="metric-sub">%</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">FAHRZEIT</div>
+          <div class="metric-val"><span id="uiRideTime">00:00</span></div>
+        </div>
+      </div>
+
+      <!-- Unten: Route links & Fortschritt + Höhenprofil mit Cannondale Bike rechts -->
+      <div class="bottom-visuals">
+        <div class="map-container">
+          <canvas id="routeCanvas"></canvas>
+        </div>
+        <div class="elevation-container">
+          <div>
+            <div class="progress-header">
+              <span>TOURFORTSCHRITT</span>
+              <span id="uiProgressPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="uiProgressFill"></div>
+            </div>
+          </div>
+          <div class="elev-canvas-wrap">
+            <canvas id="elevCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fußzeile -->
+      <div class="footer-row">
+        <span class="route-status on" id="uiRouteStatus">Warte auf GPS-Signal...</span>
+        <span class="bike-badge" id="uiBikeName">Cannondale Scalpel Carbon 4</span>
+      </div>
+    </div>
+
+    <!-- Setup-Menü (unsichtbar im Stream, außer bei ?setup=1 oder Doppelklick) -->
+    <div class="setup-panel" id="setupPanel">
+      <h3>Overlay Konfiguration (für IRL Pro URL)</h3>
+      <div class="setup-row">
+        <label>RealtimeIRL Pull Key (?key= oder ?pullKey=)</label>
+        <input type="text" id="inPullKey" placeholder="Deinen RTIRL Pull Key hier einfügen" />
+      </div>
+      <div class="setup-row">
+        <label>Komoot GPX Dateiname oder GitHub-Link (?gpx=)</label>
+        <input type="text" id="inGpx" placeholder="z.B. tour1.gpx" />
+      </div>
+      <div class="setup-row">
+        <label>Eigener Titel oben (?title=)</label>
+        <input type="text" id="inTitle" placeholder="z.B. Sonntagstour" />
+      </div>
+      <div class="setup-row">
+        <label>Cannondale Bike auf Höhenprofil (?bike=)</label>
+        <select id="inBike">
+          <option value="scalpel">Cannondale Scalpel Carbon 4 (Fully + Lefty)</option>
+          <option value="fsi">Cannondale F-Si Hi-MOD 1 Black Ink (Hardtail + Lefty)</option>
+        </select>
+      </div>
+      <div class="setup-actions">
+        <button class="btn" id="btnApply">Übernehmen & URL erzeugen</button>
+        <button class="btn secondary" id="btnResetStats">Fahrtwerte (km/Schnitt) nullen</button>
+        <button class="btn secondary" id="btnCloseSetup">Schließen</button>
+      </div>
+      <div class="generated-url" id="outUrl"></div>
+    </div>
+  </div>
+
+  <!-- Offizielles RealtimeIRL Browser-SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@rtirl/api@latest/lib/index.min.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. URL-PARAMETER AUSLESEN
+    // =========================================================================
+    const params = new URLSearchParams(window.location.search);
+
+    const config = {
+      pullKey: (params.get("key") || params.get("pullKey") || params.get("pull_key") || params.get("rtirl") || "").trim(),
+      gpx: (params.get("gpx") || params.get("track") || params.get("route") || params.get("file") || "").trim(),
+      title: (params.get("title") || params.get("titel") || "").trim(),
+      bike: (params.get("bike") || "scalpel").trim().toLowerCase(),
+      setup: params.get("setup") === "1"
+    };
+
+    // =========================================================================
+    // 2. ZUSTANDSVARIABLEN
+    // =========================================================================
+    const state = {
+      trackPoints: [],        // { lat, lon, ele, distFromStart }
+      totalRouteDist: 0,      // km
+      totalRouteAscent: 0,    // m
+      minEle: 0,
+      maxEle: 100,
+
+      // Live-Telemetrie
+      lat: null,
+      lon: null,
+      speedKmh: 0,
+      altitude: null,
+      prevLat: null,
+      prevLon: null,
+      prevAlt: null,
+      prevTimestamp: null,
+
+      // Kumulierte Werte der aktuellen Session
+      riddenDistKm: 0,
+      riddenAscentM: 0,
+      movingSeconds: 0,
+      lastTickMs: null,
+
+      // Glättung für Steigrate & Steigung
+      climbRateMh: 0,
+      gradePct: 0,
+      altHistory: [],         // { t, alt, distKm }
+
+      // Fortschritt auf GPX
+      closestTrackIdx: 0,
+      distanceToRouteM: 0,
+      progressPct: 0,
+
+      // Wetter & Ort
+      lastWeatherFetchMs: 0,
+      lastGeoFetchMs: 0,
+      lastGeoLat: null,
+      lastGeoLon: null,
+
+      // Verbindungsstatus
+      rtirlConnected: false,
+      lastPacketMs: 0,
+      pollTimer: null
+    };
+
+    // =========================================================================
+    // 3. UI ELEMENTE & INITIALISIERUNG
+    // =========================================================================
+    const el = {
+      title: document.getElementById("uiTitle"),
+      statusPill: document.getElementById("uiStatusPill"),
+      statusText: document.getElementById("uiStatusText"),
+      speed: document.getElementById("uiSpeed"),
+      temp: document.getElementById("uiTemp"),
+      location: document.getElementById("uiLocation"),
+      distDone: document.getElementById("uiDistDone"),
+      distTotal: document.getElementById("uiDistTotal"),
+      avgSpeed: document.getElementById("uiAvgSpeed"),
+      ascentDone: document.getElementById("uiAscentDone"),
+      ascentTotal: document.getElementById("uiAscentTotal"),
+      altitude: document.getElementById("uiAltitude"),
+      climbRate: document.getElementById("uiClimbRate"),
+      grade: document.getElementById("uiGrade"),
+      rideTime: document.getElementById("uiRideTime"),
+      progressPct: document.getElementById("uiProgressPct"),
+      progressFill: document.getElementById("uiProgressFill"),
+      routeStatus: document.getElementById("uiRouteStatus"),
+      bikeName: document.getElementById("uiBikeName"),
+      routeCanvas: document.getElementById("routeCanvas"),
+      elevCanvas: document.getElementById("elevCanvas"),
+      setupPanel: document.getElementById("setupPanel"),
+      inPullKey: document.getElementById("inPullKey"),
+      inGpx: document.getElementById("inGpx"),
+      inTitle: document.getElementById("inTitle"),
+      inBike: document.getElementById("inBike"),
+      outUrl: document.getElementById("outUrl")
+    };
+
+    function applyConfigToUI() {
+      if (config.title) {
+        el.title.textContent = config.title;
+      } else if (config.gpx) {
+        const cleanName = config.gpx.split("/").pop().replace(/\.gpx$/i, "").replace(/[-_]+/g, " ");
+        el.title.textContent = cleanName || "RIDEOUT TOUR";
+      } else {
+        el.title.textContent = "RIDEOUT TOUR";
+      }
+
+      const isFsi = config.bike.includes("fsi") || config.bike.includes("hardtail") || config.bike.includes("black");
+      el.bikeName.textContent = isFsi
+        ? "Cannondale F-Si Hi-MOD 1 Black Ink"
+        : "Cannondale Scalpel Carbon 4";
+
+      el.inPullKey.value = config.pullKey;
+      el.inGpx.value = config.gpx;
+      el.inTitle.value = config.title;
+      el.inBike.value = isFsi ? "fsi" : "scalpel";
+      updateGeneratedUrl();
+    }
+
+    function updateGeneratedUrl() {
+      const base = window.location.origin + window.location.pathname;
+      const p = new URLSearchParams();
+      if (el.inPullKey.value.trim()) p.set("key", el.inPullKey.value.trim());
+      if (el.inGpx.value.trim()) p.set("gpx", el.inGpx.value.trim());
+      if (el.inTitle.value.trim()) p.set("title", el.inTitle.value.trim());
+      if (el.inBike.value) p.set("bike", el.inBike.value);
+      el.outUrl.textContent = p.toString() ? `${base}?${p.toString()}` : base;
+    }
+
+    if (config.setup) {
+      el.setupPanel.classList.add("visible");
+    }
+
+    document.getElementById("overlayCard").addEventListener("dblclick", () => {
+      el.setupPanel.classList.toggle("visible");
+    });
+
+    ["inPullKey", "inGpx", "inTitle", "inBike"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateGeneratedUrl);
+      document.getElementById(id).addEventListener("change", updateGeneratedUrl);
+    });
+
+    document.getElementById("btnApply").addEventListener("click", () => {
+      updateGeneratedUrl();
+      window.location.href = el.outUrl.textContent;
+    });
+
+    document.getElementById("btnCloseSetup").addEventListener("click", () => {
+      el.setupPanel.classList.remove("visible");
+    });
+
+    document.getElementById("btnResetStats").addEventListener("click", () => {
+      state.riddenDistKm = 0;
+      state.riddenAscentM = 0;
+      state.movingSeconds = 0;
+      state.altHistory = [];
+      state.climbRateMh = 0;
+      state.gradePct = 0;
+      renderMetrics();
+    });
+
+    function setStatus(mode, text) {
+      el.statusPill.className = "status-pill " + mode;
+      el.statusText.textContent = text;
+    }
+
+    // =========================================================================
+    // 4. GEO-BERECHNUNGEN (HAVERSINE)
+    // =========================================================================
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // =========================================================================
+    // 5. KOMOOT GPX LADEN & PARSEN
+    // =========================================================================
+    function resolveGpxUrl(raw) {
+      if (!raw) return "";
+      let url = raw;
+      // GitHub Blob-URL automatisch in Raw-URL umwandeln
+      if (url.includes("github.com/") && url.includes("/blob/")) {
+        url = url.replace("https://github.com/", "https://raw.githubusercontent.com/").replace("/blob/", "/");
+      }
+      // Cache-Buster anhängen, damit GitHub Pages frische GPX-Daten liefert
+      const sep = url.includes("?") ? "&" : "?";
+      return `${url}${sep}_cb=${Date.now()}`;
+    }
+
+    async function loadGpxTrack(gpxParam) {
+      if (!gpxParam) {
+        el.distTotal.textContent = "--";
+        el.ascentTotal.textContent = "--";
+        drawRouteCanvas();
+        drawElevationCanvas();
+        return;
+      }
+
+      try {
+        const fetchUrl = resolveGpxUrl(gpxParam);
+        const res = await fetch(fetchUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const xmlText = await res.text();
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(xmlText, "application/xml");
+
+        // Unterstützt sowohl <trkpt> (Aufzeichnung) als auch <rtept> (Komoot Planung)
+        let pts = Array.from(xml.querySelectorAll("trkpt"));
+        if (pts.length === 0) {
+          pts = Array.from(xml.querySelectorAll("rtept"));
+        }
+        if (pts.length === 0) throw new Error("Keine Trackpunkte in GPX");
+
+        // GPX-Titel übernehmen, falls kein eigener ?title= gesetzt wurde
+        if (!config.title) {
+          const gpxName = xml.querySelector("trk > name, rte > name, metadata > name");
+          if (gpxName && gpxName.textContent.trim()) {
+            el.title.textContent = gpxName.textContent.trim();
+          }
+        }
+
+        const parsed = [];
+        let cumDistM = 0;
+        let cumAscentM = 0;
+        let minE = Infinity;
+        let maxE = -Infinity;
+
+        for (let i = 0; i < pts.length; i++) {
+          const lat = parseFloat(pts[i].getAttribute("lat"));
+          const lon = parseFloat(pts[i].getAttribute("lon"));
+          const eleNode = pts[i].querySelector("ele");
+          const ele = eleNode ? parseFloat(eleNode.textContent) : 0;
+
+          if (i > 0) {
+            const prev = parsed[i - 1];
+            const stepM = haversineMeters(prev.lat, prev.lon, lat, lon);
+            cumDistM += stepM;
+            const dEle = ele - prev.ele;
+            if (dEle > 0.6) cumAscentM += dEle;
+          }
+
+          if (ele < minE) minE = ele;
+          if (ele > maxE) maxE = ele;
+
+          parsed.push({
+            lat,
+            lon,
+            ele,
+            distKm: cumDistM / 1000
+          });
+        }
+
+        state.trackPoints = parsed;
+        state.totalRouteDist = cumDistM / 1000;
+        state.totalRouteAscent = Math.round(cumAscentM);
+        state.minEle = isFinite(minE) ? minE : 0;
+        state.maxEle = isFinite(maxE) && maxE > minE ? maxE : state.minEle + 50;
+
+        el.distTotal.textContent = state.totalRouteDist.toFixed(1);
+        el.ascentTotal.textContent = state.totalRouteAscent;
+
+        if (state.lat !== null && state.lon !== null) {
+          matchPositionToTrack(state.lat, state.lon);
+        }
+
+        drawRouteCanvas();
+        drawElevationCanvas();
+      } catch (err) {
+        console.warn("GPX konnte nicht geladen werden:", err);
+        el.routeStatus.textContent = "GPX-Datei nicht gefunden";
+        el.routeStatus.className = "route-status off";
+      }
+    }
+
+    function matchPositionToTrack(lat, lon) {
+      if (state.trackPoints.length < 2) return;
+
+      let bestIdx = 0;
+      let bestDistM = Infinity;
+
+      for (let i = 0; i < state.trackPoints.length; i++) {
+        const d = haversineMeters(lat, lon, state.trackPoints[i].lat, state.trackPoints[i].lon);
+        if (d < bestDistM) {
+          bestDistM = d;
+          bestIdx = i;
+        }
+      }
+
+      state.closestTrackIdx = bestIdx;
+      state.distanceToRouteM = bestDistM;
+
+      const pt = state.trackPoints[bestIdx];
+      state.progressPct = state.totalRouteDist > 0
+        ? Math.min(100, Math.max(0, (pt.distKm / state.totalRouteDist) * 100))
+        : 0;
+
+      // Falls noch keine Session-Distanz über RTIRL akkumuliert wurde, GPX-Fortschritt als Referenz nutzen
+      if (state.riddenDistKm < 0.02 && pt.distKm > 0.02 && bestDistM < 150) {
+        state.riddenDistKm = pt.distKm;
+      }
+
+      if (bestDistM <= 150) {
+        el.routeStatus.textContent = "Auf der Route";
+        el.routeStatus.className = "route-status on";
+      } else {
+        const offKm = (bestDistM / 1000).toFixed(2);
+        el.routeStatus.textContent = `Abseits der Route (${offKm} km)`;
+        el.routeStatus.className = "route-status off";
+      }
+    }
+
+    // =========================================================================
+    // 6. REALTIMEIRL DATENVERARBEITUNG (PUSH SDK + POLLING FALLBACK)
+    // =========================================================================
+    function handleIncomingTelemetry(payload) {
+      if (!payload) return;
+
+      const now = Date.now();
+      state.lastPacketMs = now;
+      setStatus("live", "RTIRL LIVE");
+
+      // Koordinaten extrahieren (unterstützt verschachtelte und flache Objekte)
+      const loc = payload.location || payload;
+      const lat = typeof loc.latitude === "number" ? loc.latitude : (typeof loc.lat === "number" ? loc.lat : null);
+      const lon = typeof loc.longitude === "number" ? loc.longitude : (typeof loc.lon === "number" ? loc.lon : null);
+
+      // Geschwindigkeit (RTIRL liefert m/s -> * 3.6 für km/h)
+      let rawSpeedMs = null;
+      if (typeof payload.speed === "number") rawSpeedMs = payload.speed;
+      else if (loc && typeof loc.speed === "number") rawSpeedMs = loc.speed;
+
+      // Höhe (RTIRL liefert oft { EGM96, WGS84 } oder direkte Zahl)
+      let altM = null;
+      if (typeof payload.altitude === "number") {
+        altM = payload.altitude;
+      } else if (payload.altitude && typeof payload.altitude === "object") {
+        altM = typeof payload.altitude.EGM96 === "number"
+          ? payload.altitude.EGM96
+          : (typeof payload.altitude.WGS84 === "number" ? payload.altitude.WGS84 : null);
+      } else if (loc && typeof loc.altitude === "number") {
+        altM = loc.altitude;
+      }
+
+      const packetTs = typeof payload.reportedAt === "number"
+        ? payload.reportedAt
+        : (typeof payload.updatedAt === "number" ? payload.updatedAt : now);
+
+      // Distanz & Geschwindigkeit berechnen
+      let stepDistM = 0;
+      let dtSec = state.prevTimestamp ? Math.max(0.5, (packetTs - state.prevTimestamp) / 1000) : 1;
+      if (dtSec > 60) dtSec = 1; // Nach langer Pause keinen Zeitsprung rechnen
+
+      if (lat !== null && lon !== null) {
+        if (state.prevLat !== null && state.prevLon !== null) {
+          stepDistM = haversineMeters(state.prevLat, state.prevLon, lat, lon);
+          // GPS-Rauschen im Stand (< 1.5 m) herausfiltern
+          if (stepDistM >= 1.5 && stepDistM < 500) {
+            state.riddenDistKm += stepDistM / 1000;
+          } else {
+            stepDistM = 0;
+          }
+        }
+        state.lat = lat;
+        state.lon = lon;
+        state.prevLat = lat;
+        state.prevLon = lon;
+      }
+
+      // Geschwindigkeit: bevorzugt RTIRL-Speed, sonst aus Distanz/Zeit berechnet
+      if (rawSpeedMs !== null && rawSpeedMs >= 0) {
+        state.speedKmh = rawSpeedMs * 3.6;
+      } else if (stepDistM > 0 && dtSec > 0) {
+        state.speedKmh = (stepDistM / dtSec) * 3.6;
+      } else {
+        state.speedKmh = 0;
+      }
+
+      // Kleines GPS-Driften im Stand unter 1.2 km/h auf 0 setzen
+      if (state.speedKmh < 1.2) state.speedKmh = 0;
+
+      // Fahrzeit hochzählen, sobald Bewegung erkannt wird (> 2 km/h)
+      if (state.speedKmh > 2.0 && state.prevTimestamp !== null) {
+        state.movingSeconds += dtSec;
+      }
+
+      // Höhenmeter, Steigrate (m/h) & Steigung (%) berechnen
+      if (altM !== null && isFinite(altM)) {
+        if (state.prevAlt !== null) {
+          const dAlt = altM - state.prevAlt;
+          // Kleine Barometer-/GPS-Schwankungen (< 0.8 m) filtern
+          if (dAlt >= 0.8 && dAlt < 50) {
+            state.riddenAscentM += dAlt;
+          }
+        }
+        state.altitude = altM;
+        state.prevAlt = altM;
+
+        // Historie der letzten 25 Sekunden für stabile Steigrate & Steigung
+        state.altHistory.push({ t: now, alt: altM, distKm: state.riddenDistKm });
+        while (state.altHistory.length > 2 && (now - state.altHistory[0].t) > 25000) {
+          state.altHistory.shift();
+        }
+
+        if (state.altHistory.length >= 2) {
+          const oldest = state.altHistory[0];
+          const newest = state.altHistory[state.altHistory.length - 1];
+          const spanHours = (newest.t - oldest.t) / 3600000;
+          const spanAlt = newest.alt - oldest.alt;
+          const spanDistM = (newest.distKm - oldest.distKm) * 1000;
+
+          if (spanHours > 0.001) {
+            state.climbRateMh = Math.round(spanAlt / spanHours);
+          }
+          if (spanDistM > 15) {
+            state.gradePct = Math.max(-35, Math.min(35, (spanAlt / spanDistM) * 100));
+          } else if (state.speedKmh === 0) {
+            state.climbRateMh = 0;
+            state.gradePct = 0;
+          }
+        }
+      }
+
+      state.prevTimestamp = packetTs;
+
+      // Mit GPX-Route abgleichen
+      if (state.lat !== null && state.lon !== null) {
+        matchPositionToTrack(state.lat, state.lon);
+        updateWeatherAndLocation(state.lat, state.lon);
+      }
+
+      renderMetrics();
+      drawRouteCanvas();
+      drawElevationCanvas();
+    }
+
+    function connectRealtimeIRL() {
+      if (!config.pullKey) {
+        setStatus("error", "PULL KEY FEHLT");
+        el.routeStatus.textContent = "?key=DEIN_PULL_KEY in URL fehlt";
+        el.routeStatus.className = "route-status off";
+        return;
+      }
+
+      setStatus("waiting", "RTIRL VERBINDET");
+
+      // 1. Echtzeit-Listener über offizielles @rtirl/api SDK
+      try {
+        if (window.RealtimeIRL && typeof window.RealtimeIRL.forPullKey === "function") {
+          const client = window.RealtimeIRL.forPullKey(config.pullKey, { forceWebSockets: true });
+
+          client.addLocationListener((location) => {
+            if (!location) return;
+            handleIncomingTelemetry({ location });
+          });
+
+          if (typeof client.addSpeedListener === "function") {
+            client.addSpeedListener((speed) => {
+              if (typeof speed === "number") {
+                state.speedKmh = speed * 3.6 < 1.2 ? 0 : speed * 3.6;
+                state.lastPacketMs = Date.now();
+                setStatus("live", "RTIRL LIVE");
+                renderMetrics();
+              }
+            });
+          }
+
+          if (typeof client.addAltitudeListener === "function") {
+            client.addAltitudeListener((altitude) => {
+              const altVal = typeof altitude === "number"
+                ? altitude
+                : (altitude && typeof altitude.EGM96 === "number" ? altitude.EGM96 : null);
+              if (altVal !== null) {
+                state.altitude = altVal;
+                renderMetrics();
+              }
+            });
+          }
+        }
+      } catch (e) {
+        console.warn("RTIRL WebSocket Init Hinweis:", e);
+      }
+
+      // 2. Zusätzliches Polling alle 3 Sekunden (garantiert sofortige Initialdaten & Ausfallsicherheit)
+      const pollOnce = async () => {
+        try {
+          const res = await fetch(`https://rtirl.com/api/pull?key=${encodeURIComponent(config.pullKey)}&_=${Date.now()}`);
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403 || res.status === 404) {
+              setStatus("error", "KEY UNGÜLTIG");
+            }
+            return;
+          }
+          const data = await res.json();
+          if (data && (data.location || typeof data.speed === "number" || data.altitude)) {
+            handleIncomingTelemetry(data);
+          }
+        } catch (err) {
+          console.warn("RTIRL Polling Fehler:", err);
+        }
+      };
+
+      pollOnce();
+      state.pollTimer = setInterval(pollOnce, 3000);
+
+      // Watchdog: Wenn länger als 20 Sekunden keine neuen Daten kommen -> Status auf WARTEND
+      setInterval(() => {
+        if (state.lastPacketMs > 0 && (Date.now() - state.lastPacketMs) > 20000) {
+          setStatus("waiting", "WARTE AUF SIGNAL");
+        }
+      }, 5000);
+    }
+
+    // =========================================================================
+    // 7. WETTER (OPEN-METEO) & ORTSNAME (REVERSE GEOCODING)
+    // =========================================================================
+    async function updateWeatherAndLocation(lat, lon) {
+      const now = Date.now();
+
+      // Wetter alle 10 Minuten aktualisieren
+      if (now - state.lastWeatherFetchMs > 600000) {
+        state.lastWeatherFetchMs = now;
+        try {
+          const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current_weather=true`;
+          const res = await fetch(wUrl);
+          if (res.ok) {
+            const wData = await res.json();
+            if (wData.current_weather && typeof wData.current_weather.temperature === "number") {
+              const t = Math.round(wData.current_weather.temperature);
+              const icon = weatherCodeToEmoji(wData.current_weather.weathercode);
+              el.temp.textContent = `${icon} ${t}°C`;
+            }
+          }
+        } catch (e) { /* still */ }
+      }
+
+      // Ortsname alle 45 Sekunden (oder ab 250 m Positionsänderung) aktualisieren
+      const movedSinceGeo = (state.lastGeoLat === null)
+        ? Infinity
+        : haversineMeters(state.lastGeoLat, state.lastGeoLon, lat, lon);
+
+      if ((now - state.lastGeoFetchMs > 45000 && movedSinceGeo > 250) || state.lastGeoLat === null) {
+        state.lastGeoFetchMs = now;
+        state.lastGeoLat = lat;
+        state.lastGeoLon = lon;
+        try {
+          const gUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}&localityLanguage=de`;
+          const res = await fetch(gUrl);
+          if (res.ok) {
+            const gData = await res.json();
+            const city = gData.city || gData.town || gData.village || "";
+            const district = gData.locality && gData.locality !== city ? gData.locality : "";
+            const label = [city, district].filter(Boolean).join(" · ") || gData.principalSubdivision || "Unterwegs";
+            el.location.textContent = label;
+          }
+        } catch (e) { /* still */ }
+      }
+    }
+
+    function weatherCodeToEmoji(code) {
+      if (code === 0) return "☀️";
+      if (code <= 3) return "⛅";
+      if (code <= 48) return "🌫️";
+      if (code <= 67) return "🌧️";
+      if (code <= 77) return "❄️";
+      if (code <= 82) return "🌦️";
+      return "⛈️";
+    }
+
+    // =========================================================================
+    // 8. UI RENDERING DER TELEMETRIE-WERTE
+    // =========================================================================
+    function formatDuration(totalSec) {
+      const s = Math.floor(totalSec);
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      const pad = n => String(n).padStart(2, "0");
+      return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function renderMetrics() {
+      el.speed.textContent = state.speedKmh.toFixed(1);
+      el.distDone.textContent = state.riddenDistKm.toFixed(2);
+
+      const avg = state.movingSeconds > 5
+        ? (state.riddenDistKm / (state.movingSeconds / 3600))
+        : 0;
+      el.avgSpeed.textContent = avg.toFixed(1);
+
+      el.ascentDone.textContent = Math.round(state.riddenAscentM);
+      el.altitude.textContent = state.altitude !== null ? Math.round(state.altitude) : "--";
+      el.climbRate.textContent = state.climbRateMh;
+      el.grade.textContent = state.gradePct.toFixed(1);
+      el.rideTime.textContent = formatDuration(state.movingSeconds);
+
+      const pct = Math.round(state.progressPct);
+      el.progressPct.textContent = `${pct}%`;
+      el.progressFill.style.width = `${state.progressPct.toFixed(1)}%`;
+    }
+
+    // =========================================================================
+    // 9. CANVAS ZEICHNEN: STRECKENKARTE & HÖHENPROFIL MIT CANNONDALE LEFTY BIKE
+    // =========================================================================
+    function setupHiDpiCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function drawRouteCanvas() {
+      const { ctx, w, h } = setupHiDpiCanvas(el.routeCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.trackPoints.length < 2) {
+        ctx.fillStyle = "rgba(255,255,255,0.45)";
+        ctx.font = "600 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Keine GPX-Route", w / 2, h / 2 + 3);
+        return;
+      }
+
+      let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+      for (const p of state.trackPoints) {
+        if (p.lat < minLat) minLat = p.lat;
+        if (p.lat > maxLat) maxLat = p.lat;
+        if (p.lon < minLon) minLon = p.lon;
+        if (p.lon > maxLon) maxLon = p.lon;
+      }
+
+      const pad = 12;
+      const midLatRad = ((minLat + maxLat) / 2) * Math.PI / 180;
+      const lonScale = Math.cos(midLatRad);
+      const spanX = Math.max(0.0001, (maxLon - minLon) * lonScale);
+      const spanY = Math.max(0.0001, maxLat - minLat);
+      const scale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
+
+      const offsetX = (w - spanX * scale) / 2;
+      const offsetY = (h - spanY * scale) / 2;
+
+      const toXY = (lat, lon) => ({
+        x: offsetX + (lon - minLon) * lonScale * scale,
+        y: h - (offsetY + (lat - minLat) * scale)
+      });
+
+      // Gesamte geplante Strecke (halbtransparentes Weiß)
+      ctx.beginPath();
+      state.trackPoints.forEach((p, idx) => {
+        const pt = toXY(p.lat, p.lon);
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      // Bereits gefahrener Abschnitt (Bernstein-Orange)
+      if (state.closestTrackIdx > 0) {
+        ctx.beginPath();
+        for (let i = 0; i <= state.closestTrackIdx; i++) {
+          const pt = toXY(state.trackPoints[i].lat, state.trackPoints[i].lon);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Aktueller Positionspunkt
+      const curTrackPt = state.trackPoints[state.closestTrackIdx] || state.trackPoints[0];
+      const dot = (state.lat !== null && state.lon !== null && state.distanceToRouteM < 300)
+        ? toXY(state.lat, state.lon)
+        : toXY(curTrackPt.lat, curTrackPt.lon);
+
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(245, 158, 11, 0.35)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "#f59e0b";
+      ctx.stroke();
+    }
+
+    // Detaillierte Vektor-Silhouette für Cannondale Scalpel Carbon 4 (Fully + Lefty)
+    // und Cannondale F-Si Hi-MOD 1 Black Ink (Hardtail + Lefty)
+    function drawCannondaleBike(ctx, x, y, slopeAngleRad, isFsi) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Neigung an Steigung anpassen (begrenzt auf +-24 Grad)
+      const clampedAngle = Math.max(-0.42, Math.min(0.42, slopeAngleRad));
+      ctx.rotate(clampedAngle);
+
+      const scale = 0.72;
+      ctx.scale(scale, scale);
+
+      // Leichtes Leuchten für perfekte Erkennbarkeit vor transparentem Hintergrund
+      ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+      ctx.shadowBlur = 4;
+
+      const frameColor = isFsi ? "#e5e7eb" : "#f59e0b"; // F-Si Black Ink Silber/Weiß, Scalpel Carbon 4 Signature Amber/Weiß
+      const leftyColor = "#ffffff";
+
+      // Hinterrad (-14, -6) & Vorderrad (+14, -6)
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(-14, -6, 6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(14, -6, 6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Radnaben
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(-14, -6, 1.4, 0, Math.PI * 2);
+      ctx.arc(14, -6, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rahmengeometrie
+      ctx.strokeStyle = frameColor;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Tretlager (-2, -6), Steuerrohr oben (+8, -16), Sattelrohr oben (-6, -16)
+      ctx.beginPath();
+      // Kettenstrebe
+      ctx.moveTo(-14, -6);
+      ctx.lineTo(-2, -6);
+      // Unterrohr
+      ctx.lineTo(8, -14);
+      // Steuerrohr
+      ctx.lineTo(7, -17);
+      // Oberrohr
+      ctx.lineTo(-6, -16);
+      // Sitzstrebe
+      ctx.lineTo(-14, -6);
+      ctx.stroke();
+
+      // Sitzrohr
+      ctx.beginPath();
+      ctx.moveTo(-2, -6);
+      ctx.lineTo(-6, -16);
+      ctx.stroke();
+
+      if (!isFsi) {
+        // SCALPEL CARBON 4: Dämpfer-Einheit (FlexPivot Fully unter dem Oberrohr)
+        ctx.strokeStyle = "#34d399";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, -14.5);
+        ctx.lineTo(2, -13.5);
+        ctx.stroke();
+      }
+
+      // Markante CANNONDALE LEFTY OCHO EINARM-GABEL (beide Bikes!)
+      ctx.strokeStyle = leftyColor;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(7.5, -17);
+      ctx.lineTo(14, -6);
+      ctx.stroke();
+
+      // Sattelstütze & Sattel
+      ctx.strokeStyle = "#d1d5db";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-6, -16);
+      ctx.lineTo(-7.5, -20);
+      ctx.moveTo(-10, -20);
+      ctx.lineTo(-5, -20);
+      // Vorbau & Lenker
+      ctx.moveTo(7, -17);
+      ctx.lineTo(9.5, -19.5);
+      ctx.lineTo(11.5, -19);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawElevationCanvas() {
+      const { ctx, w, h } = setupHiDpiCanvas(el.elevCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.trackPoints.length < 2) {
+        // Ohne GPX trotzdem das gewählte Cannondale Bike mittig auf einer Grundlinie zeigen
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(8, h - 8);
+        ctx.lineTo(w - 8, h - 8);
+        ctx.stroke();
+
+        const isFsi = config.bike.includes("fsi") || config.bike.includes("hardtail") || config.bike.includes("black");
+        drawCannondaleBike(ctx, w * 0.5, h - 8, 0, isFsi);
+        return;
+      }
+
+      const topPad = 20;   // Platz oben für das Cannondale Bike
+      const bottomPad = 4;
+      const plotH = Math.max(15, h - topPad - bottomPad);
+      const eleSpan = Math.max(10, state.maxEle - state.minEle);
+
+      const getPointXY = (idx) => {
+        const p = state.trackPoints[idx];
+        const x = (idx / (state.trackPoints.length - 1)) * w;
+        const normY = (p.ele - state.minEle) / eleSpan;
+        const y = topPad + plotH - normY * plotH;
+        return { x, y };
+      };
+
+      // 1. Gesamtes Höhenprofil (unbefahrener Bereich in dezentem Grau)
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let i = 0; i < state.trackPoints.length; i++) {
+        const pt = getPointXY(i);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fill();
+
+      // Profillinie oben
+      ctx.beginPath();
+      for (let i = 0; i < state.trackPoints.length; i++) {
+        const pt = getPointXY(i);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 2. Bereits gefahrener Abschnitt farbig (Bernstein-Orange)
+      const activeIdx = Math.min(state.trackPoints.length - 1, Math.max(0, state.closestTrackIdx));
+      if (activeIdx > 0) {
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let i = 0; i <= activeIdx; i++) {
+          const pt = getPointXY(i);
+          ctx.lineTo(pt.x, pt.y);
+        }
+        const lastPt = getPointXY(activeIdx);
+        ctx.lineTo(lastPt.x, h);
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(0, topPad, 0, h);
+        grad.addColorStop(0, "rgba(245, 158, 11, 0.55)");
+        grad.addColorStop(1, "rgba(245, 158, 11, 0.12)");
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i <= activeIdx; i++) {
+          const pt = getPointXY(i);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // 3. Cannondale Mountainbike an aktueller Position inkl. Steigungswinkel
+      const bikePt = getPointXY(activeIdx);
+      const nextIdx = Math.min(state.trackPoints.length - 1, activeIdx + 2);
+      const prevIdx = Math.max(0, activeIdx - 2);
+      const p1 = getPointXY(prevIdx);
+      const p2 = getPointXY(nextIdx);
+      const slopeAngle = Math.atan2(p2.y - p1.y, Math.max(1, p2.x - p1.x));
+
+      const clampedX = Math.max(16, Math.min(w - 16, bikePt.x));
+      const isFsi = config.bike.includes("fsi") || config.bike.includes("hardtail") || config.bike.includes("black");
+      drawCannondaleBike(ctx, clampedX, bikePt.y, slopeAngle, isFsi);
+    }
+
+    // =========================================================================
+    // 10. STARTEN
+    // =========================================================================
+    window.addEventListener("resize", () => {
+      drawRouteCanvas();
+      drawElevationCanvas();
+    });
+
+    applyConfigToUI();
+    loadGpxTrack(config.gpx);
+    connectRealtimeIRL();
+  </script>
+</body>
+</html>
